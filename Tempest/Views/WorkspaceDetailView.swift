@@ -87,7 +87,7 @@ struct WorkspaceDetailView: View {
                 label: sessionCounter == 1 ? "Session" : "Session \(sessionCounter)"
             )
             state.onClose = { [tabID = tab.id] _ in
-                markSessionExited(tabID)
+                autoCloseSession(tabID)
             }
             sessions.append(tab)
             selectedSessionID = tab.id
@@ -107,7 +107,7 @@ struct WorkspaceDetailView: View {
                 label: sessionCounter == 1 ? "Resume" : "Resume \(sessionCounter)"
             )
             state.onClose = { [tabID = tab.id] _ in
-                markSessionExited(tabID)
+                autoCloseSession(tabID)
             }
             sessions.append(tab)
             selectedSessionID = tab.id
@@ -128,12 +128,13 @@ struct WorkspaceDetailView: View {
         }
     }
 
-    private func markSessionExited(_ tabID: UUID) {
-        if let idx = sessions.firstIndex(where: { $0.id == tabID }) {
-            sessions[idx].isAlive = false
+    private func autoCloseSession(_ tabID: UUID) {
+        // Remove the session tab when the process exits
+        sessions.removeAll { $0.id == tabID }
+        if selectedSessionID == tabID {
+            selectedSessionID = sessions.last?.id
         }
-        // If all sessions are dead, mark workspace as exited
-        if sessions.allSatisfy({ !$0.isAlive }) {
+        if sessions.isEmpty {
             updateWorkspaceStatus(.exited)
         }
     }
