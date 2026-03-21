@@ -1,0 +1,20 @@
+{
+  "planPath": "docs/superpowers/plans/2026-03-21-tempest-v1.md",
+  "tasks": [
+    {"id": 0, "subject": "Task 0: Xcode Project Scaffolding + libghostty Dependency", "status": "pending"},
+    {"id": 1, "subject": "Task 1: Terminal Spike — Verify libghostty Renders", "status": "pending", "blockedBy": [0]},
+    {"id": 2, "subject": "Task 2: Data Models + Tests", "status": "pending", "blockedBy": [0]},
+    {"id": 3, "subject": "Task 3: AppConfig + PATH Resolution", "status": "pending", "blockedBy": [2]},
+    {"id": 4, "subject": "Task 4: VCSProvider Protocol + JJProvider", "status": "pending", "blockedBy": [2, 3]},
+    {"id": 5, "subject": "Task 5: SessionManager", "status": "pending", "blockedBy": [1, 2]},
+    {"id": 6, "subject": "Task 6: WorkspaceManager", "status": "pending", "blockedBy": [3, 4, 5]},
+    {"id": 7, "subject": "Task 7: UI Shell — ContentView + NavigationSplitView", "status": "pending", "blockedBy": [6]},
+    {"id": 8, "subject": "Task 8: SidebarView + NewWorkspaceSheet", "status": "pending", "blockedBy": [7]},
+    {"id": 9, "subject": "Task 9: WorkspaceDetailView with Terminal", "status": "pending", "blockedBy": [7, 5]},
+    {"id": 9.5, "subject": "Task 9.5: E2E Test Infrastructure (XCUITest)", "status": "pending", "blockedBy": [8, 9]},
+    {"id": 10, "subject": "Task 10: First-Run Onboarding", "status": "pending", "blockedBy": [9]},
+    {"id": 11, "subject": "Task 11: Keyboard Shortcuts + Archive Confirmation", "status": "pending", "blockedBy": [9]},
+    {"id": 12, "subject": "Task 12: End-to-End Polish", "status": "pending", "blockedBy": [8, 9, 9.5, 10, 11]}
+  ],
+  "lastUpdated": "2026-03-21T01:00:00Z"
+}

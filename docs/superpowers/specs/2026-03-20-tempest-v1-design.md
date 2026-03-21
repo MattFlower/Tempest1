@@ -34,6 +34,14 @@ A single-process macOS app with clear internal module boundaries. No background 
 - **Fallback terminal:** SwiftTerm — if libghostty proves too unstable (API is "public alpha"). Mature (6+ years, MIT), but lacks Kitty keyboard protocol and has known reflow bugs with Claude Code.
 - **Build toolchain:** Xcode + Swift Package Manager. libghostty requires Zig toolchain for building from source.
 
+### libghostty Integration
+
+libghostty is integrated via the community `libghostty-spm` Swift Package (prebuilt xcframework). This avoids requiring the Zig toolchain for development. If SPM packaging proves problematic, fall back to git submodule + bridging header (the approach used by Ghostty itself).
+
+**PTY ownership:** libghostty manages its own PTY internally — Tempest does not create a separate PTY and pipe data. Instead, Tempest configures a libghostty `Surface` with the command to run (`claude` or `claude -c` with args), the working directory (workspace path), and environment variables. libghostty handles process spawning, PTY I/O, and rendering. This is the same pattern used by Ghostty's macOS app and by cmux.
+
+**Reference implementations:** cmux (AGPL-3.0, source available) is the closest analog to Tempest's use case — study its libghostty integration for Surface configuration, resize handling, and multi-surface management.
+
 ### Internal Modules
 
 ```
@@ -60,23 +68,68 @@ protocol VCSProvider {
     func createWorkspace(name: String, at path: URL) async throws -> Workspace
     func listWorkspaces() async throws -> [Workspace]
     func archiveWorkspace(_ workspace: Workspace) async throws
-    func diff(for workspace: Workspace) async throws -> Diff
-    func status(for workspace: Workspace) async throws -> WorkspaceStatus
+    func diff(for workspace: Workspace) async throws -> String  // Raw diff text
+    func status(for workspace: Workspace) async throws -> String  // Raw status text
 }
 ```
 
 Designed around what Tempest needs, not around the full surface area of either VCS. Both jj workspaces and git worktrees can serve these operations even though the underlying mechanics differ.
 
-### Auto-Detection
+### Data Models
 
 ```swift
-func detectProvider(for repoPath: URL) -> VCSProvider {
-    if (repoPath/.jj).exists { return JJProvider(repo: repoPath) }
-    if (repoPath/.git).exists { return GitProvider(repo: repoPath) }
+struct SourceRepo {
+    let path: URL              // Absolute path to the repo root
+    let name: String           // Derived from directory name (display only)
+    var provider: VCSProvider  // Reconstituted on load via detectProvider(for:)
+}
+// Note: repos.json persists only paths (array of strings). On app launch,
+// Tempest reads the paths and calls detectProvider(for:) to populate each
+// SourceRepo's provider field. SourceRepo itself is not serialized.
+
+struct Workspace: Identifiable {
+    let id: UUID
+    let name: String           // User-editable display name
+    let path: URL              // Absolute path to workspace directory
+    let sourceRepo: URL        // Path to the source repo this workspace belongs to
+    let createdAt: Date
+    var status: WorkspaceStatus
+    var activeSession: Session? // Currently running session, if any
+}
+
+enum WorkspaceStatus {
+    case idle       // No session has been started
+    case running    // Active Claude Code process
+    case exited     // Last session terminated
+    case error(String)  // Workspace is in an error state (e.g., directory deleted externally)
+}
+
+struct Session: Identifiable {
+    let id: UUID
+    let workspacePath: URL
+    let startedAt: Date
+    var processID: pid_t?      // nil if process has exited
+    var exitCode: Int32?       // nil if still running
 }
 ```
 
-No manual VCS selection. User never chooses "jj" or "git" — Tempest figures it out.
+The `Workspace` model tracks one active session at a time. When a new session is started, it replaces the previous one (the old terminal scrollback is discarded). Session history tracking is deferred.
+
+**Workspace naming:** When the user clicks "+ New Workspace," Tempest prompts with a text field for the workspace name. No auto-generated names — the user picks a meaningful name (e.g., "auth-refactor", "fix-tests"). The name must be a valid directory name and unique within the repo.
+
+**Archive confirmation:** Archiving a workspace (⌘⌫) shows a confirmation dialog before deleting files, since this is destructive and irreversible.
+
+### Auto-Detection
+
+```swift
+func detectProvider(for repoPath: URL) throws -> VCSProvider {
+    if (repoPath/.jj).exists { return JJProvider(repo: repoPath) }
+    if (repoPath/.git).exists { return GitProvider(repo: repoPath) }
+    throw TempestError.notARepository(path: repoPath)
+}
+```
+
+No manual VCS selection. User never chooses "jj" or "git" — Tempest figures it out. If the directory is not a repository (no `.jj` or `.git`), Tempest shows an error dialog: "This directory is not a jj or git repository."
 
 ### Future Considerations
 
@@ -92,11 +145,13 @@ This will require extending the protocol when PR features are added (Tier 2). Th
 
 Wraps the `jj` CLI. All jj interaction is through shelling out to the `jj` binary (path configurable, defaults to `$PATH`).
 
+**PATH resolution for GUI apps:** macOS GUI apps launched from the Dock do not inherit the user's shell `$PATH`. Tempest resolves binary paths by: (1) checking the explicit config path (`jjPath`, `claudePath`), then (2) running a login shell to capture the user's PATH (`/bin/zsh -l -c 'echo $PATH'`) on app startup and caching the result. This ensures Homebrew, Nix, and other user-installed binaries are found.
+
 ### Operations
 
 | Operation | jj command | Notes |
 |-----------|-----------|-------|
-| Create workspace | `jj workspace add <path> --name <name>` | Path: `<workspaceRoot>/<repo-name>/<name>/` |
+| Create workspace | `jj workspace add <path> --name <name>` | Path: `<workspaceRoot>/<repo-slug>/<name>/`. Repo slug is derived from the absolute path to avoid collisions (e.g., `~/code/app` → `code-app`, `~/other/app` → `other-app`). |
 | List workspaces | `jj workspace list` | Parsed from jj output for the source repo |
 | Archive workspace | `jj workspace forget <name>` + delete directory | Forgets workspace, removes files. Branch history stays in repo. |
 | Diff | `jj diff` (in workspace dir) | Working copy diff for display |
@@ -104,7 +159,7 @@ Wraps the `jj` CLI. All jj interaction is through shelling out to the `jj` binar
 
 ### Design Decisions
 
-- **Source repo tracking:** When you point Tempest at a repo (e.g., `~/code/Tempest`), it becomes the "source repo." All workspaces are created from that repo. Tempest stores the mapping.
+- **Source repo tracking:** When you point Tempest at a repo (e.g., `~/code/Tempest`), it becomes a "source repo." Source repos are persisted as a list in `~/.config/tempest/repos.json` — an array of absolute paths. Users add repos via File → Open Repository (⌘O), which presents a directory picker. The sidebar lists all registered repos and their workspaces. Repos can be removed from the sidebar (right-click → Remove) without affecting the repo on disk.
 - **CLI output parsing:** Use `jj`'s `--template` flag for structured output where available, rather than parsing human-readable text.
 - **Error handling:** If `jj` isn't installed or the binary path is wrong, Tempest shows a clear setup error — not a crash.
 - **Async execution:** All CLI calls run on a background thread via Swift async/await. The UI never blocks on a jj command.
@@ -133,9 +188,9 @@ Resume is always available as a manual action regardless of whether Tempest dete
 
 For v1, two states: **Running** (process alive) or **Exited** (process terminated). Finer-grained states like "Waiting for input" are a UI nicety for later.
 
-### Multiple Sessions Per Workspace
+### One Session Per Workspace
 
-A workspace can have multiple sessions (finished one conversation, started another). Tempest tracks them as a list, shows the active one in the terminal, keeps history of completed sessions.
+A workspace tracks one session at a time. Starting a new session replaces the previous one (old scrollback is discarded). Session history tracking is deferred — for v1, the simple model is sufficient.
 
 ### Session Persistence
 
@@ -156,7 +211,7 @@ Single JSON config file at `~/.config/tempest/config.json`:
   "workspaceRoot": "~/tempest/workspaces",
   "jjPath": null,
   "claudePath": null,
-  "claudeArgs": ["--dangerously-skip-permissions"]
+  "claudeArgs": []
 }
 ```
 
@@ -167,7 +222,23 @@ Single JSON config file at `~/.config/tempest/config.json`:
 | `claudePath` | `null` (use `$PATH`) | Override path to `claude` binary |
 | `claudeArgs` | `[]` | Default arguments for every `claude` invocation |
 
-No settings UI in v1 — it's a JSON file. If the file doesn't exist on first launch, Tempest creates it with defaults and shows a brief onboarding prompt to set the workspace root.
+No settings UI in v1 — it's a JSON file. If the file doesn't exist on first launch, Tempest creates it with defaults.
+
+### First-Run Onboarding
+
+On first launch (no config file exists), Tempest:
+
+1. Creates `~/.config/tempest/config.json` with defaults
+2. Shows a welcome sheet with:
+   - A directory picker to set the workspace root (pre-filled with `~/tempest/workspaces`)
+   - Validation that `jj` and `claude` are found on PATH (with clear error messages and a link to install instructions if not)
+   - A "Get Started" button that opens the File → Open Repository picker
+
+### Error Handling
+
+Errors from VCS operations and process management are displayed as:
+- **Inline errors** for workspace-scoped failures (e.g., "Failed to create workspace: name already exists") — shown as a banner at the top of the workspace view
+- **Alert dialogs** for app-level failures (e.g., "jj binary not found") — shown once with guidance on how to fix
 
 ---
 
@@ -195,7 +266,7 @@ SwiftUI for layout and navigation, AppKit for terminal views via libghostty.
 Depends on sidebar selection:
 
 - **Workspace selected → Workspace view:**
-  - **Toolbar (SwiftUI):** Workspace name, status badge, action buttons — New Session, Resume, Diff (⌘D), Archive (⌘⌫)
+  - **Toolbar (SwiftUI):** Workspace name, status badge, action buttons — New Session, Resume, Archive (⌘⌫)
   - **Terminal pane (AppKit/libghostty):** The active Claude Code session. Full terminal with Neovim support. Takes up most of the screen.
 
 ### Keyboard Navigation
@@ -204,7 +275,7 @@ Depends on sidebar selection:
 |----------|--------|
 | `⌘1/2/3...` | Jump to workspace by position |
 | `⌘N` | New workspace |
-| `⌘D` | Open diff for current workspace |
+| `⌘O` | Open repository |
 | `⌘T` | New session in current workspace |
 | `⌘\` | Toggle sidebar |
 | `⌘⌫` | Archive workspace |
@@ -222,20 +293,20 @@ Depends on sidebar selection:
 Tempest/
 ├── TempestApp.swift              # App entry point, window setup
 ├── Config/
-│   └── AppConfig.swift           # Reads/writes ~/.config/tempest/config.json
+│   └── AppConfig.swift           # Reads/writes ~/.config/tempest/config.json and repos.json
+├── Models/
+│   ├── SourceRepo.swift          # Source repo reference (path, name, provider)
+│   ├── Workspace.swift           # Workspace model (name, path, status, session, repo)
+│   └── Session.swift             # Session model (process ID, state, timestamps)
 ├── VCS/
 │   ├── VCSProvider.swift         # Protocol: createWorkspace, listWorkspaces, etc.
-│   ├── JJProvider.swift          # jj CLI wrapper, implements VCSProvider
-│   └── Models/
-│       ├── Workspace.swift       # Workspace model (name, path, status, repo)
-│       └── WorkspaceStatus.swift # Running, exited, idle
+│   └── JJProvider.swift          # jj CLI wrapper, implements VCSProvider
 ├── Session/
-│   ├── SessionManager.swift      # Spawns/tracks Claude Code processes via PTY
-│   └── Session.swift             # Individual session model (process, state)
+│   └── SessionManager.swift      # Spawns/tracks Claude Code processes via PTY
 ├── Workspace/
 │   └── WorkspaceManager.swift    # Orchestrates VCS + sessions, app-level state
 ├── Terminal/
-│   └── TerminalView.swift        # AppKit wrapper around libghostty Surface
+│   └── TerminalView.swift        # AppKit NSViewRepresentable wrapping libghostty Surface
 ├── Views/
 │   ├── SidebarView.swift         # Repo/workspace tree
 │   ├── WorkspaceView.swift       # Terminal + toolbar for a workspace
@@ -251,7 +322,8 @@ Tempest/
 |---------|-------------|
 | Dashboard view | Nice-to-have, not needed for core workflow |
 | Multi-pane terminals | Can open a separate terminal window for now |
-| Diff viewer | Listed as Tier 1 in requirements, but the core workflow works without it initially |
+| Diff viewer | Tier 1 requirement, but core workflow works without it initially. Will be one of the first additions after v1. |
+| Markdown plan review/markup | Tier 1 requirement (#5). Deferred because it requires the diff viewer and annotation infrastructure to be useful. Important personal priority — planned for the iteration immediately following diff viewer. |
 | Git support (`GitProvider`) | jj-only for now; protocol is ready for it |
 | PR creation / GitHub integration | Tier 2; requires careful protocol design for jj vs git |
 | CLAUDE.md management | User manages manually for now |

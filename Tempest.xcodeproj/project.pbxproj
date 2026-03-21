@@ -1,0 +1,525 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		6F2021236D7CCBDE0E300AEB /* TempestTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A110C1253A4EE24E74A9F14B /* TempestTests.swift */; };
+		B0BA0689626E7AAF89E633BE /* GhosttyTerminal in Frameworks */ = {isa = PBXBuildFile; productRef = 5D80151E54535EA144992C26 /* GhosttyTerminal */; };
+		BB2035ACA339E6FAA6555C56 /* TempestUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4555AD41627E9BD24B4FF693 /* TempestUITests.swift */; };
+		E5C0CB4B8D19A7971D3DAC76 /* TempestApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C396E084F6F4D7C35473587 /* TempestApp.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		4EA2620B9FF201FB0AA3F6ED /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = DC6A57CC2F891F7736F41630 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 60C8BBB3453C62D95B4E33CA;
+			remoteInfo = Tempest;
+		};
+		5B0DF9A108447C35F491E3D0 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = DC6A57CC2F891F7736F41630 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 60C8BBB3453C62D95B4E33CA;
+			remoteInfo = Tempest;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		14F49D2DC010539DA7835810 /* TempestUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TempestUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		1C396E084F6F4D7C35473587 /* TempestApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TempestApp.swift; sourceTree = "<group>"; };
+		2E9E890DC04F4C9F4BE4A10B /* Tempest.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Tempest.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		4555AD41627E9BD24B4FF693 /* TempestUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TempestUITests.swift; sourceTree = "<group>"; };
+		A110C1253A4EE24E74A9F14B /* TempestTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TempestTests.swift; sourceTree = "<group>"; };
+		B743F461EC488475F447F9C0 /* Tempest.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Tempest.entitlements; sourceTree = "<group>"; };
+		C1760C957B30BDB1C2265369 /* TempestTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TempestTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		9E698C6EB90614372F8FC5E8 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B0BA0689626E7AAF89E633BE /* GhosttyTerminal in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		1A10B418039B4B2A50E47918 /* Tempest */ = {
+			isa = PBXGroup;
+			children = (
+				B743F461EC488475F447F9C0 /* Tempest.entitlements */,
+				1C396E084F6F4D7C35473587 /* TempestApp.swift */,
+			);
+			path = Tempest;
+			sourceTree = "<group>";
+		};
+		272C27644D9DADD966B144B3 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				2E9E890DC04F4C9F4BE4A10B /* Tempest.app */,
+				C1760C957B30BDB1C2265369 /* TempestTests.xctest */,
+				14F49D2DC010539DA7835810 /* TempestUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		4FB6414585216D16BD32C7E7 /* TempestUITests */ = {
+			isa = PBXGroup;
+			children = (
+				4555AD41627E9BD24B4FF693 /* TempestUITests.swift */,
+			);
+			path = TempestUITests;
+			sourceTree = "<group>";
+		};
+		686167EF0174DB2F9445E7FC = {
+			isa = PBXGroup;
+			children = (
+				1A10B418039B4B2A50E47918 /* Tempest */,
+				FF7A8ADE40280D299A917481 /* TempestTests */,
+				4FB6414585216D16BD32C7E7 /* TempestUITests */,
+				272C27644D9DADD966B144B3 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		FF7A8ADE40280D299A917481 /* TempestTests */ = {
+			isa = PBXGroup;
+			children = (
+				A110C1253A4EE24E74A9F14B /* TempestTests.swift */,
+			);
+			path = TempestTests;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		123F9A2600DD59624AD1AF43 /* TempestTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BA705DE1285B1FF681DBC2EB /* Build configuration list for PBXNativeTarget "TempestTests" */;
+			buildPhases = (
+				B02451787EB910FB9251CEFB /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				510EF2AC6DCA21EE2C143DB8 /* PBXTargetDependency */,
+			);
+			name = TempestTests;
+			packageProductDependencies = (
+			);
+			productName = TempestTests;
+			productReference = C1760C957B30BDB1C2265369 /* TempestTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		60C8BBB3453C62D95B4E33CA /* Tempest */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A16BCF3BE5501176D167AF76 /* Build configuration list for PBXNativeTarget "Tempest" */;
+			buildPhases = (
+				A6F10DF6FBA82DA7F06896EA /* Sources */,
+				9E698C6EB90614372F8FC5E8 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Tempest;
+			packageProductDependencies = (
+				5D80151E54535EA144992C26 /* GhosttyTerminal */,
+			);
+			productName = Tempest;
+			productReference = 2E9E890DC04F4C9F4BE4A10B /* Tempest.app */;
+			productType = "com.apple.product-type.application";
+		};
+		D7AB61BCD4C8FDE7855D88DD /* TempestUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 1192D12CB10FAC23662DE352 /* Build configuration list for PBXNativeTarget "TempestUITests" */;
+			buildPhases = (
+				2A9AB289503593C1EEC603D0 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A2AFCFBD1B8E471326559363 /* PBXTargetDependency */,
+			);
+			name = TempestUITests;
+			packageProductDependencies = (
+			);
+			productName = TempestUITests;
+			productReference = 14F49D2DC010539DA7835810 /* TempestUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		DC6A57CC2F891F7736F41630 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					D7AB61BCD4C8FDE7855D88DD = {
+						TestTargetID = 60C8BBB3453C62D95B4E33CA;
+					};
+				};
+			};
+			buildConfigurationList = 7D56AAB2F4C2B67FDC8ED293 /* Build configuration list for PBXProject "Tempest" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 686167EF0174DB2F9445E7FC;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				E888500E00BFCF6342829E7D /* XCRemoteSwiftPackageReference "libghostty-spm" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 272C27644D9DADD966B144B3 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				60C8BBB3453C62D95B4E33CA /* Tempest */,
+				123F9A2600DD59624AD1AF43 /* TempestTests */,
+				D7AB61BCD4C8FDE7855D88DD /* TempestUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		2A9AB289503593C1EEC603D0 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BB2035ACA339E6FAA6555C56 /* TempestUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A6F10DF6FBA82DA7F06896EA /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E5C0CB4B8D19A7971D3DAC76 /* TempestApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B02451787EB910FB9251CEFB /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6F2021236D7CCBDE0E300AEB /* TempestTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		510EF2AC6DCA21EE2C143DB8 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 60C8BBB3453C62D95B4E33CA /* Tempest */;
+			targetProxy = 4EA2620B9FF201FB0AA3F6ED /* PBXContainerItemProxy */;
+		};
+		A2AFCFBD1B8E471326559363 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 60C8BBB3453C62D95B4E33CA /* Tempest */;
+			targetProxy = 5B0DF9A108447C35F491E3D0 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		1D60A4F7642CEB5B8D6E0066 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.tempest.TempestUITests;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 6.0;
+				TEST_TARGET_NAME = Tempest;
+			};
+			name = Debug;
+		};
+		33A2A70FD461C279120EBCD9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.tempest.TempestUITests;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 6.0;
+				TEST_TARGET_NAME = Tempest;
+			};
+			name = Release;
+		};
+		7BEB08B70AC610167F242BB2 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		8C99DA544C2BFAB1E32B4C08 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.tempest.TempestTests;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 6.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Tempest.app/Contents/MacOS/Tempest";
+			};
+			name = Debug;
+		};
+		A3C2BCC1C52C43F59900885D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		ABA7B633FE190504CE5ED192 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Tempest/Tempest.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.tempest.Tempest;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		C0E44A3AD554B4ED8F503147 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.tempest.TempestTests;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 6.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Tempest.app/Contents/MacOS/Tempest";
+			};
+			name = Release;
+		};
+		E6CA79C8AC8AA446B8414F88 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Tempest/Tempest.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.tempest.Tempest;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		1192D12CB10FAC23662DE352 /* Build configuration list for PBXNativeTarget "TempestUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1D60A4F7642CEB5B8D6E0066 /* Debug */,
+				33A2A70FD461C279120EBCD9 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		7D56AAB2F4C2B67FDC8ED293 /* Build configuration list for PBXProject "Tempest" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A3C2BCC1C52C43F59900885D /* Debug */,
+				7BEB08B70AC610167F242BB2 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		A16BCF3BE5501176D167AF76 /* Build configuration list for PBXNativeTarget "Tempest" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				ABA7B633FE190504CE5ED192 /* Debug */,
+				E6CA79C8AC8AA446B8414F88 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		BA705DE1285B1FF681DBC2EB /* Build configuration list for PBXNativeTarget "TempestTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				8C99DA544C2BFAB1E32B4C08 /* Debug */,
+				C0E44A3AD554B4ED8F503147 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		E888500E00BFCF6342829E7D /* XCRemoteSwiftPackageReference "libghostty-spm" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/Lakr233/libghostty-spm.git";
+			requirement = {
+				branch = main;
+				kind = branch;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		5D80151E54535EA144992C26 /* GhosttyTerminal */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = E888500E00BFCF6342829E7D /* XCRemoteSwiftPackageReference "libghostty-spm" */;
+			productName = GhosttyTerminal;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = DC6A57CC2F891F7736F41630 /* Project object */;
+}

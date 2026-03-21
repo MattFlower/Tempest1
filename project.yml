@@ -1,0 +1,72 @@
+name: Tempest
+options:
+  bundleIdPrefix: com.tempest
+  deploymentTarget:
+    macOS: "14.0"
+  xcodeVersion: "16.0"
+  createIntermediateGroups: true
+
+packages:
+  libghostty-spm:
+    url: https://github.com/Lakr233/libghostty-spm.git
+    branch: main
+
+targets:
+  Tempest:
+    type: application
+    platform: macOS
+    sources:
+      - Tempest
+    dependencies:
+      - package: libghostty-spm
+        product: GhosttyTerminal
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tempest.Tempest
+        MACOSX_DEPLOYMENT_TARGET: "14.0"
+        SWIFT_VERSION: "6.0"
+        CODE_SIGN_ENTITLEMENTS: Tempest/Tempest.entitlements
+        GENERATE_INFOPLIST_FILE: YES
+    entitlements:
+      path: Tempest/Tempest.entitlements
+      properties:
+        com.apple.security.app-sandbox: false
+
+  TempestTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - TempestTests
+    dependencies:
+      - target: Tempest
+    settings:
+      base:
+        SWIFT_VERSION: "6.0"
+        GENERATE_INFOPLIST_FILE: YES
+
+  TempestUITests:
+    type: bundle.ui-testing
+    platform: macOS
+    sources:
+      - TempestUITests
+    dependencies:
+      - target: Tempest
+    settings:
+      base:
+        SWIFT_VERSION: "6.0"
+        GENERATE_INFOPLIST_FILE: YES
+
+schemes:
+  Tempest:
+    build:
+      targets:
+        Tempest: all
+        TempestTests: [test]
+        TempestUITests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - TempestTests
+        - TempestUITests

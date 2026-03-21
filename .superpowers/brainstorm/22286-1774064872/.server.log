@@ -1,3 +1,4 @@
 {"type":"server-started","port":57740,"host":"127.0.0.1","url_host":"localhost","url":"http://localhost:57740","screen_dir":"/Users/mflower/code/Tempest/.superpowers/brainstorm/22286-1774064872"}
 {"type":"screen-added","file":"/Users/mflower/code/Tempest/.superpowers/brainstorm/22286-1774064872/layout-v2.html"}
 {"type":"screen-added","file":"/Users/mflower/code/Tempest/.superpowers/brainstorm/22286-1774064872/waiting.html"}
+{"type":"server-stopped","reason":"idle timeout"}
