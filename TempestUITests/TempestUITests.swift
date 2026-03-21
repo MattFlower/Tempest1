@@ -88,6 +88,12 @@ final class TempestUITests: XCTestCase {
                       "Create button should be enabled after entering a name")
         createButton.click()
 
+        // Sheet should dismiss (no error shown)
+        let dismissed = NSPredicate(format: "exists == false")
+        expectation(for: dismissed, evaluatedWith: nameField, handler: nil)
+        waitForExpectations(timeout: 10, handler: nil)
+
+        // Workspace should appear in sidebar
         let workspaceRow = app.staticTexts["test-feature"].firstMatch
         XCTAssertTrue(workspaceRow.waitForExistence(timeout: 10),
                       "New workspace should appear in sidebar after creation")
