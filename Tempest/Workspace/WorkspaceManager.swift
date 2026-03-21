@@ -50,6 +50,10 @@ final class WorkspaceManager {
             .appendingPathComponent(repo.slug)
             .appendingPathComponent(name)
 
+        // Ensure the parent directory exists — jj won't create it
+        let parentDir = wsRoot.deletingLastPathComponent()
+        try FileManager.default.createDirectory(at: parentDir, withIntermediateDirectories: true)
+
         let workspace = try await provider.createWorkspace(name: name, at: wsRoot)
         workspaces.append(workspace)
     }
