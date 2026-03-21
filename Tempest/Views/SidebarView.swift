@@ -2,7 +2,6 @@ import SwiftUI
 
 struct SidebarView: View {
     @Bindable var manager: WorkspaceManager
-    @State private var showNewWorkspaceSheet = false
     @State private var selectedRepoForNewWorkspace: SourceRepo?
 
     var body: some View {
@@ -30,7 +29,6 @@ struct SidebarView: View {
                     .contextMenu {
                         Button("New Workspace...") {
                             selectedRepoForNewWorkspace = repo
-                            showNewWorkspaceSheet = true
                         }
                         Divider()
                         Button("Remove Repository", role: .destructive) {
@@ -46,14 +44,12 @@ struct SidebarView: View {
         .safeAreaInset(edge: .bottom) {
             HStack {
                 Button {
-                    if let repo = manager.repos.first {
-                        selectedRepoForNewWorkspace = repo
-                        showNewWorkspaceSheet = true
-                    }
+                    selectedRepoForNewWorkspace = manager.repos.first
                 } label: {
                     Label("New Workspace", systemImage: "plus")
                 }
                 .buttonStyle(.plain)
+                .disabled(manager.repos.isEmpty)
                 .help("New Workspace")
                 .accessibilityIdentifier("new-workspace-button")
 
@@ -64,11 +60,9 @@ struct SidebarView: View {
             .background(.bar)
             .overlay(alignment: .top) { Divider() }
         }
-        .sheet(isPresented: $showNewWorkspaceSheet) {
-            if let repo = selectedRepoForNewWorkspace {
-                NewWorkspaceSheet(repo: repo, manager: manager) {
-                    showNewWorkspaceSheet = false
-                }
+        .sheet(item: $selectedRepoForNewWorkspace) { repo in
+            NewWorkspaceSheet(repo: repo, manager: manager) {
+                selectedRepoForNewWorkspace = nil
             }
         }
     }

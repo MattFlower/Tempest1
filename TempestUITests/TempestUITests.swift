@@ -93,6 +93,25 @@ final class TempestUITests: XCTestCase {
                       "New workspace should appear in sidebar after creation")
     }
 
+    func testNewWorkspaceSheetShowsNameField() throws {
+        // Regression: clicking New Workspace must show the name field,
+        // not an empty sheet.
+        let newButton = app.buttons["new-workspace-button"].firstMatch
+        XCTAssertTrue(newButton.waitForExistence(timeout: 5))
+        newButton.click()
+
+        let nameField = app.textFields["workspace-name-field"].firstMatch
+        XCTAssertTrue(nameField.waitForExistence(timeout: 3),
+                      "New workspace sheet must contain the name field, not be empty")
+
+        let createButton = app.buttons["create-workspace-button"].firstMatch
+        XCTAssertTrue(createButton.waitForExistence(timeout: 3),
+                      "New workspace sheet must contain the Create button")
+
+        // Dismiss
+        app.typeKey(.escape, modifierFlags: [])
+    }
+
     // MARK: - Workspace selection
 
     func testSelectWorkspaceShowsDetailView() throws {
