@@ -2,15 +2,85 @@
 
 ## Context
 
-Tempest is a new iOS/macOS application for developing code using Claude Code. Two existing tools serve as primary inspiration: **Conductor** (by Melty Labs) and **Superset** (superset.sh). Both are parallel AI coding agent orchestrators. This document catalogs the features users love about each tool so we can decide which to include as Tempest requirements.
+Tempest is a native macOS application for developing code using Claude Code. Two existing tools serve as primary inspiration: **Conductor** (by Melty Labs) and **Superset** (superset.sh). Both are parallel AI coding agent orchestrators. This document catalogs the features users love about each tool and records decisions about which to include in Tempest.
 
 ---
 
-## Conductor by Melty Labs (conductor.build)
+## Decisions
+
+Based on review of the competitor research, the following decisions have been made:
+
+- **Platform:** Native macOS app (not Electron)
+- **Agent scope:** Claude Code only (terminal-style, like Superset's approach). Anthropic increasingly requires their CLI for Max license usage.
+- **Issue tracker:** GitHub (not Linear). Deep GitHub integration is a priority.
+- **Audience:** Personal tool (single user, not team-oriented -- for now)
+- **VCS:** Support both **git** and **jujutsu** (jj). This is a unique differentiator -- neither competitor supports jj.
+- **Core philosophy:** Curate human attention and use human time wisely.
+
+---
+
+## Requirements (Derived from Competitor Research + Owner Input)
+
+### Tier 1: Core (Build First)
+
+These are the foundational features that make Tempest useful from day one.
+
+| # | Requirement | Inspiration | Notes |
+|---|-------------|-------------|-------|
+| 1 | **Parallel Claude Code sessions** | Both | Run multiple Claude Code CLI instances simultaneously, terminal-style |
+| 2 | **VCS-based isolation (git + jujutsu)** | Both (worktrees) | Automatic worktree/workspace isolation. Must support both git worktrees and jujutsu workspaces natively |
+| 3 | **Diff-first review tool** | Both | High-quality diff viewer for reviewing agent output. This is central to "curating human attention" -- review what changed, not everything |
+| 4 | **Markdown plan review/markup** | Owner | View, annotate, and approve/reject markdown plans that Claude produces. Built-in markdown rendering with ability to add comments and edits inline |
+| 5 | **Unified dashboard** | Both | See all active sessions at a glance with status (Active, Waiting, Needs You, Done) |
+| 6 | **Notifications/alerts** | Both | Know when a session needs input or finishes without polling |
+| 7 | **Embedded terminal** | Superset | Terminal panes within the app. Supports running Neovim inside Tempest (large monitor workflow on 52" 6K display) |
+
+### Tier 2: Essential Workflow
+
+Features that make daily use smooth and efficient.
+
+| # | Requirement | Inspiration | Notes |
+|---|-------------|-------------|-------|
+| 8 | **GitHub integration** | Conductor | PR creation, CI checks monitoring, issue linking. No Linear. |
+| 9 | **Lifecycle scripts** | Conductor | Setup/run/archive scripts per workspace for dependency installation, dev servers, cleanup |
+| 10 | **Port management** | Both | Automatic port allocation for concurrent dev servers |
+| 11 | **Session persistence** | Superset | Sessions survive app restart / laptop sleep |
+| 12 | **Keyboard-driven navigation** | Superset | Cmd shortcuts, power-user friendly. Essential for a Neovim user. |
+| 13 | **Existing auth** | Both | Use existing Claude Code API key / Max credentials directly |
+| 14 | **Local repo support** | Competitor gap | Work with already-checked-out local repositories (addresses Conductor's biggest complaint) |
+
+### Tier 3: Future / Experimental
+
+Features to build after the core is solid. Focused on the "curate human attention" philosophy.
+
+| # | Requirement | Inspiration | Notes |
+|---|-------------|-------------|-------|
+| 15 | **Integrated MCPs** | Both + Owner | Built-in MCP servers for extending Claude's capabilities within Tempest |
+| 16 | **Custom skills/experiments** | Owner | Skills or plugins for experimenting with human-in-the-loop workflows |
+| 17 | **Message queuing** | Competitor gap | Queue instructions for agents while they're busy |
+| 18 | **Automated PR workflows** | Conductor | One-click from agent output to merged PR |
+| 19 | **Spotlight-style testing** | Conductor | File watchers, checkpoint commits, hot-reload across workspaces |
+
+### Explicitly Not Including (For Now)
+
+| Feature | Reason |
+|---------|--------|
+| Agent-agnostic support | Claude Code only for now |
+| Linear integration | Don't use it |
+| Cross-platform | Native macOS only |
+| Team features | Personal tool |
+| Open source | Personal tool, not a priority |
+| Named workspaces (city names) | Nice but not essential |
+
+---
+
+## Competitor Feature Details
+
+### Conductor by Melty Labs (conductor.build)
 
 **What it is:** A macOS app for running multiple Claude Code agents in parallel with a polished GUI, git worktree isolation, and diff-first review workflow. YC-backed, free, Mac-only (Apple Silicon required).
 
-### Features Users Love Most
+#### Features Users Love Most
 
 | Category | Feature | Why Users Love It |
 |----------|---------|-------------------|
@@ -33,7 +103,7 @@ Tempest is a new iOS/macOS application for developing code using Claude Code. Tw
 | **Conductor.json** | Team config committed to git | Shared, reproducible workspace settings |
 | **Spotlight Testing** | File watcher + checkpoint commits + sync to repo root | Experimental but enables hot-reload testing across worktrees |
 
-### What Users Complain About / Want Improved
+#### What Users Complain About / Want Improved
 
 | Issue | Detail |
 |-------|--------|
@@ -48,11 +118,11 @@ Tempest is a new iOS/macOS application for developing code using Claude Code. Tw
 
 ---
 
-## Superset (superset.sh)
+### Superset (superset.sh)
 
 **What it is:** An open-source IDE/terminal for running 10+ parallel AI coding agents. Agent-agnostic (Claude Code, Codex, Gemini, Cursor, etc.). Built by 3 ex-YC CTOs, YC S26. Open-source (Apache 2.0), cross-platform aspirations.
 
-### Features Users Love Most
+#### Features Users Love Most
 
 | Category | Feature | Why Users Love It |
 |----------|---------|-------------------|
@@ -76,7 +146,7 @@ Tempest is a new iOS/macOS application for developing code using Claude Code. Tw
 | **"Just a Terminal"** | Doesn't wrap agents in custom UI; they run natively | Preserves the interactive feel of each agent |
 | **Quick Context Switching** | Jump between tasks instantly | Manage attention across many parallel streams |
 
-### What Users Complain About / Want Improved
+#### What Users Complain About / Want Improved
 
 | Issue | Detail |
 |-------|--------|
@@ -88,53 +158,13 @@ Tempest is a new iOS/macOS application for developing code using Claude Code. Tw
 
 ---
 
-## Shared Themes: What Users Value Most
+## Tempest's Unique Positioning
 
-These patterns emerge across both tools and the broader parallel-agent ecosystem:
+Tempest differentiates from both competitors in several ways:
 
-1. **Parallel agent execution** -- The core value prop. Run many agents at once instead of waiting serially.
-2. **Git worktree isolation** -- The consensus isolation primitive. Lightweight, storage-efficient, no VM overhead.
-3. **Diff-first review** -- Review what changed, not the whole repo. Critical for trusting agent output.
-4. **Unified dashboard/monitoring** -- See all agents at a glance with status indicators.
-5. **Notifications/alerts** -- Know when agents need attention without polling.
-6. **Lifecycle scripts/presets** -- Automate environment setup per workspace.
-7. **Port management** -- Run multiple dev servers without conflicts.
-8. **IDE integration** -- Open agent work in your preferred editor.
-9. **MCP support** -- Extend agent capabilities with external tools.
-10. **Bring your own auth/keys** -- No extra billing layer; use existing credentials.
-11. **Privacy/local execution** -- Code stays on your machine.
-12. **Clean, focused UI** -- Manage complexity without cognitive overload.
-
----
-
-## Unique Differentiators
-
-### Conductor has but Superset doesn't:
-- Linear integration (issue tracker)
-- Automated PR creation from UI
-- CI checks monitoring tab
-- Named workspaces (city names)
-- Conductor.json team config
-- Spotlight testing (file watcher + checkpoint commits)
-
-### Superset has but Conductor doesn't:
-- Agent-agnostic (not limited to Claude Code)
-- Cross-platform (not Mac-only)
-- Open source (Apache 2.0)
-- Zero telemetry
-- Deep IDE linking (multiple editors)
-- SSH/remote management
-- Session persistence (survives laptop close)
-- File explorer with syntax highlighting
-
----
-
-## Proposed Next Step
-
-Review the features above and decide which ones Tempest should include as requirements. Given Tempest is an iOS/macOS app for developing code with Claude Code, key decisions include:
-
-1. Which platform(s) to target (macOS only? iOS too? Cross-platform?)
-2. Whether to be agent-agnostic or Claude Code-specific
-3. Which integrations to prioritize (Linear, GitHub, etc.)
-4. Open source vs. closed source
-5. Which unique differentiators to pursue beyond what Conductor and Superset offer
+1. **Jujutsu support** -- Neither competitor supports jj. This is a meaningful VCS innovation.
+2. **Native macOS** -- Not Electron (Superset) or just "Mac app" -- truly native performance and UX.
+3. **Human attention curation** -- The explicit design goal of respecting human time through smart review tools, markdown plan markup, and eventually experimental human-in-the-loop workflows.
+4. **Embedded Neovim workflow** -- Terminal panes that support running Neovim directly, designed for large-monitor power users.
+5. **Plan review as first-class feature** -- Neither competitor has built-in markdown plan review/annotation. This bridges the gap between "plan mode" (which Conductor users request) and actual human review.
+6. **Local-first** -- Works with existing local checkouts (addresses Conductor's top complaint).
