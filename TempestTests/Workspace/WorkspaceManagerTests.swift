@@ -1,6 +1,7 @@
 import XCTest
 @testable import Tempest
 
+@MainActor
 final class WorkspaceManagerTests: XCTestCase {
 
     var testDir: URL!

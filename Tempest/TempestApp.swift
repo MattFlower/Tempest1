@@ -1,32 +1,45 @@
 import SwiftUI
-import GhosttyTerminal
 
 @main
 struct TempestApp: App {
+    @State private var manager = WorkspaceManager()
+
     var body: some Scene {
         WindowGroup {
-            TerminalSpikeView()
-                .frame(minWidth: 800, minHeight: 600)
+            ContentView(manager: manager)
+                .task {
+                    manager.loadConfig()
+                    if let testRepo = ProcessInfo.processInfo.environment["TEMPEST_TEST_REPO"] {
+                        await manager.addRepoIfExists(atPath: testRepo)
+                    }
+                    await manager.loadRepos()
+                }
+        }
+        .commands {
+            CommandGroup(after: .newItem) {
+                Button("Open Repository...") {
+                    openRepository()
+                }
+                .keyboardShortcut("o")
+            }
         }
     }
-}
 
-struct TerminalSpikeView: View {
-    @State private var terminalState = TerminalViewState(
-        configSource: .none,
-        theme: .default,
-        terminalConfiguration: TerminalConfiguration()
-            .fontFamily("MenloLGS Nerd Font Mono")
-            .fontSize(14)
-            .custom("command", "/bin/zsh")
-    )
+    private func openRepository() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.message = "Select a repository directory"
 
-    var body: some View {
-        TerminalSurfaceView(context: terminalState)
-            .onAppear {
-                terminalState.onClose = { processAlive in
-                    print("Terminal closed, process alive: \(processAlive)")
+        if panel.runModal() == .OK, let url = panel.url {
+            Task {
+                do {
+                    try await manager.addRepo(at: url)
+                } catch {
+                    manager.errorMessage = error.localizedDescription
                 }
             }
+        }
     }
 }

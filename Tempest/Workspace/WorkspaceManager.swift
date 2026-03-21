@@ -1,7 +1,7 @@
 import Foundation
 import SwiftUI
 
-@Observable
+@MainActor @Observable
 final class WorkspaceManager {
     var repos: [SourceRepo] = []
     var workspaces: [TempestWorkspace] = []

@@ -1,6 +1,6 @@
 import Foundation
 
-final class JJProvider: VCSProvider {
+final class JJProvider: VCSProvider, @unchecked Sendable {
     let repoPath: URL
     private let pathResolver = PathResolver()
 

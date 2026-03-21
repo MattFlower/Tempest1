@@ -1,6 +1,6 @@
 import Foundation
 
-protocol VCSProvider {
+protocol VCSProvider: Sendable {
     func createWorkspace(name: String, at path: URL) async throws -> TempestWorkspace
     func listWorkspaceNames() async throws -> [String]
     func archiveWorkspace(_ workspace: TempestWorkspace) async throws
