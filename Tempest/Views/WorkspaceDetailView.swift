@@ -49,8 +49,8 @@ struct WorkspaceDetailView: View {
                 Text("This will delete the workspace directory. Branch history is preserved in the repository.")
             }
 
-            // Session tab bar (only show when there are 2+ sessions)
-            if sessions.count > 1 {
+            // Session tab bar
+            if !sessions.isEmpty {
                 SessionTabBar(
                     sessions: sessions,
                     selectedID: $selectedSessionID,
@@ -205,7 +205,6 @@ struct SessionTabButton: View {
                         .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.plain)
-                .opacity(isSelected ? 1 : 0)
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
