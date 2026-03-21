@@ -1,13 +1,28 @@
 import SwiftUI
 import GhosttyTerminal
 
+/// Tracks a single terminal session tab.
+struct SessionTab: Identifiable {
+    let id = UUID()
+    let terminalState: TerminalViewState
+    let label: String
+    var isAlive: Bool = true
+}
+
 struct WorkspaceDetailView: View {
     let workspace: TempestWorkspace
     @Bindable var manager: WorkspaceManager
-    @State private var terminalState: TerminalViewState?
+    @State private var sessions: [SessionTab] = []
+    @State private var selectedSessionID: UUID?
     @State private var sessionManager: SessionManager?
     @State private var errorMessage: String?
     @State private var showArchiveConfirmation = false
+    @State private var sessionCounter = 0
+
+    private var selectedSession: SessionTab? {
+        guard let id = selectedSessionID else { return nil }
+        return sessions.first { $0.id == id }
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -34,9 +49,20 @@ struct WorkspaceDetailView: View {
                 Text("This will delete the workspace directory. Branch history is preserved in the repository.")
             }
 
-            if let state = terminalState {
-                TempestTerminalView(terminalState: state)
+            // Session tab bar (only show when there are 2+ sessions)
+            if sessions.count > 1 {
+                SessionTabBar(
+                    sessions: sessions,
+                    selectedID: $selectedSessionID,
+                    onClose: { closeSession($0) }
+                )
+            }
+
+            // Terminal or empty state
+            if let session = selectedSession {
+                TempestTerminalView(terminalState: session.terminalState)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .id(session.id) // Force SwiftUI to use separate views per session
             } else {
                 ContentUnavailableView(
                     "No Active Session",
@@ -54,11 +80,17 @@ struct WorkspaceDetailView: View {
     private func startNewSession() {
         guard let sm = sessionManager else { return }
         do {
+            sessionCounter += 1
             let state = try sm.createNewSession(in: workspace.path)
-            state.onClose = { _ in
-                updateWorkspaceStatus(.exited)
+            let tab = SessionTab(
+                terminalState: state,
+                label: sessionCounter == 1 ? "Session" : "Session \(sessionCounter)"
+            )
+            state.onClose = { [tabID = tab.id] _ in
+                markSessionExited(tabID)
             }
-            terminalState = state
+            sessions.append(tab)
+            selectedSessionID = tab.id
             updateWorkspaceStatus(.running)
         } catch {
             errorMessage = error.localizedDescription
@@ -68,14 +100,41 @@ struct WorkspaceDetailView: View {
     private func startResumeSession() {
         guard let sm = sessionManager else { return }
         do {
+            sessionCounter += 1
             let state = try sm.createResumeSession(in: workspace.path)
-            state.onClose = { _ in
-                updateWorkspaceStatus(.exited)
+            let tab = SessionTab(
+                terminalState: state,
+                label: sessionCounter == 1 ? "Resume" : "Resume \(sessionCounter)"
+            )
+            state.onClose = { [tabID = tab.id] _ in
+                markSessionExited(tabID)
             }
-            terminalState = state
+            sessions.append(tab)
+            selectedSessionID = tab.id
             updateWorkspaceStatus(.running)
         } catch {
             errorMessage = error.localizedDescription
+        }
+    }
+
+    private func closeSession(_ session: SessionTab) {
+        sessions.removeAll { $0.id == session.id }
+        // Select another session, or nil
+        if selectedSessionID == session.id {
+            selectedSessionID = sessions.last?.id
+        }
+        if sessions.isEmpty {
+            updateWorkspaceStatus(.idle)
+        }
+    }
+
+    private func markSessionExited(_ tabID: UUID) {
+        if let idx = sessions.firstIndex(where: { $0.id == tabID }) {
+            sessions[idx].isAlive = false
+        }
+        // If all sessions are dead, mark workspace as exited
+        if sessions.allSatisfy({ !$0.isAlive }) {
+            updateWorkspaceStatus(.exited)
         }
     }
 
@@ -95,6 +154,69 @@ struct WorkspaceDetailView: View {
         }
     }
 }
+
+// MARK: - Session Tab Bar
+
+struct SessionTabBar: View {
+    let sessions: [SessionTab]
+    @Binding var selectedID: UUID?
+    let onClose: (SessionTab) -> Void
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 0) {
+                ForEach(sessions) { session in
+                    SessionTabButton(
+                        session: session,
+                        isSelected: session.id == selectedID,
+                        onSelect: { selectedID = session.id },
+                        onClose: { onClose(session) }
+                    )
+                }
+            }
+        }
+        .background(.bar.opacity(0.5))
+        .overlay(alignment: .bottom) {
+            Divider()
+        }
+    }
+}
+
+struct SessionTabButton: View {
+    let session: SessionTab
+    let isSelected: Bool
+    let onSelect: () -> Void
+    let onClose: () -> Void
+
+    var body: some View {
+        Button(action: onSelect) {
+            HStack(spacing: 6) {
+                Circle()
+                    .fill(session.isAlive ? .green : .yellow)
+                    .frame(width: 6, height: 6)
+
+                Text(session.label)
+                    .font(.caption)
+                    .lineLimit(1)
+
+                Button(action: onClose) {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 8, weight: .bold))
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+                .opacity(isSelected ? 1 : 0)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .background(isSelected ? .white.opacity(0.1) : .clear)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+// MARK: - Workspace Toolbar
 
 struct WorkspaceToolbar: View {
     let workspace: TempestWorkspace
