@@ -43,20 +43,26 @@ struct SidebarView: View {
         .listStyle(.sidebar)
         .navigationTitle("Tempest")
         .accessibilityIdentifier("sidebar")
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
+        .safeAreaInset(edge: .bottom) {
+            HStack {
                 Button {
                     if let repo = manager.repos.first {
                         selectedRepoForNewWorkspace = repo
                         showNewWorkspaceSheet = true
                     }
                 } label: {
-                    Image(systemName: "plus")
+                    Label("New Workspace", systemImage: "plus")
                 }
-                .keyboardShortcut("n")
+                .buttonStyle(.plain)
                 .help("New Workspace")
                 .accessibilityIdentifier("new-workspace-button")
+
+                Spacer()
             }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .background(.bar)
+            .overlay(alignment: .top) { Divider() }
         }
         .sheet(isPresented: $showNewWorkspaceSheet) {
             if let repo = selectedRepoForNewWorkspace {
