@@ -13,14 +13,19 @@
 		5F9709054D76C14AF17D51AB /* ModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96A0B38CBD8507BB513F297D /* ModelTests.swift */; };
 		6622326D3144641EEEDBDF75 /* Session.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FDA4CAFCF9189A066C59156 /* Session.swift */; };
 		6F2021236D7CCBDE0E300AEB /* TempestTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A110C1253A4EE24E74A9F14B /* TempestTests.swift */; };
+		820825CC4AD0F598DEF0463A /* VCSProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3D06F32D48F625FFDCB9908 /* VCSProvider.swift */; };
 		84AE33BAD6F0DB106518C3E9 /* TempestWorkspace.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4C7CEE7410C86A78F8048AA /* TempestWorkspace.swift */; };
+		8825D4831216D0374DCDA58B /* JJProviderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 882D3C75060C82EC284F0787 /* JJProviderTests.swift */; };
 		AE6F1DA7CBD4E8DB9E91D9F2 /* AppConfigTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1ACB97FE5C4590569D6BDD3 /* AppConfigTests.swift */; };
 		B0BA0689626E7AAF89E633BE /* GhosttyTerminal in Frameworks */ = {isa = PBXBuildFile; productRef = 5D80151E54535EA144992C26 /* GhosttyTerminal */; };
 		BB2035ACA339E6FAA6555C56 /* TempestUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4555AD41627E9BD24B4FF693 /* TempestUITests.swift */; };
+		BC173FE5FEE47BD35D5C0270 /* VCSDetectorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05D3F3930F573800C30248E2 /* VCSDetectorTests.swift */; };
 		D6EDFDCE967FA490D0076C7D /* PathResolverTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E34C91CB9C6D2B7EEC6C2311 /* PathResolverTests.swift */; };
+		D7BE8C83CCBBF010E0265733 /* JJProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41263235F26E37C008B19884 /* JJProvider.swift */; };
 		D81C4D371029DC49D6AA566B /* AppConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20B2B6FE05AECE8A1B8D6AA3 /* AppConfig.swift */; };
 		E27CE81D1E77F4B036DB9141 /* SourceRepo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DC2C4A1CCB4BB6CF1ACE394 /* SourceRepo.swift */; };
 		E5C0CB4B8D19A7971D3DAC76 /* TempestApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C396E084F6F4D7C35473587 /* TempestApp.swift */; };
+		EE20CAA105FA862BEF3EFA9F /* VCSDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0B101CC445119702357B1F9 /* VCSDetector.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -41,22 +46,27 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		05D3F3930F573800C30248E2 /* VCSDetectorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VCSDetectorTests.swift; sourceTree = "<group>"; };
 		0DC2C4A1CCB4BB6CF1ACE394 /* SourceRepo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SourceRepo.swift; sourceTree = "<group>"; };
 		14F49D2DC010539DA7835810 /* TempestUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TempestUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		1C396E084F6F4D7C35473587 /* TempestApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TempestApp.swift; sourceTree = "<group>"; };
 		20B2B6FE05AECE8A1B8D6AA3 /* AppConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppConfig.swift; sourceTree = "<group>"; };
 		2E9E890DC04F4C9F4BE4A10B /* Tempest.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Tempest.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		3FDA4CAFCF9189A066C59156 /* Session.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Session.swift; sourceTree = "<group>"; };
+		41263235F26E37C008B19884 /* JJProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JJProvider.swift; sourceTree = "<group>"; };
 		4555AD41627E9BD24B4FF693 /* TempestUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TempestUITests.swift; sourceTree = "<group>"; };
+		882D3C75060C82EC284F0787 /* JJProviderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JJProviderTests.swift; sourceTree = "<group>"; };
 		96A0B38CBD8507BB513F297D /* ModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelTests.swift; sourceTree = "<group>"; };
 		A110C1253A4EE24E74A9F14B /* TempestTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TempestTests.swift; sourceTree = "<group>"; };
 		A4C7CEE7410C86A78F8048AA /* TempestWorkspace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TempestWorkspace.swift; sourceTree = "<group>"; };
 		B6D459445EB5F9F9A42985CC /* TempestError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TempestError.swift; sourceTree = "<group>"; };
 		B743F461EC488475F447F9C0 /* Tempest.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Tempest.entitlements; sourceTree = "<group>"; };
+		C0B101CC445119702357B1F9 /* VCSDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VCSDetector.swift; sourceTree = "<group>"; };
 		C1760C957B30BDB1C2265369 /* TempestTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TempestTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		DE508F305C2919C4493771D7 /* PathResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PathResolver.swift; sourceTree = "<group>"; };
 		E1ACB97FE5C4590569D6BDD3 /* AppConfigTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppConfigTests.swift; sourceTree = "<group>"; };
 		E34C91CB9C6D2B7EEC6C2311 /* PathResolverTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PathResolverTests.swift; sourceTree = "<group>"; };
+		E3D06F32D48F625FFDCB9908 /* VCSProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VCSProvider.swift; sourceTree = "<group>"; };
 		FA95AD83A0F40463026E5BEC /* WorkspaceStatus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkspaceStatus.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -79,6 +89,7 @@
 				1C396E084F6F4D7C35473587 /* TempestApp.swift */,
 				F5A1253252039B8BAE6CE34C /* Config */,
 				C89C8227DE4747A51C744751 /* Models */,
+				D211D88ABBD005FC3DDB2100 /* VCS */,
 			);
 			path = Tempest;
 			sourceTree = "<group>";
@@ -91,6 +102,15 @@
 				14F49D2DC010539DA7835810 /* TempestUITests.xctest */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		445DCD248556BA05200CFE76 /* VCS */ = {
+			isa = PBXGroup;
+			children = (
+				882D3C75060C82EC284F0787 /* JJProviderTests.swift */,
+				05D3F3930F573800C30248E2 /* VCSDetectorTests.swift */,
+			);
+			path = VCS;
 			sourceTree = "<group>";
 		};
 		4FB6414585216D16BD32C7E7 /* TempestUITests */ = {
@@ -132,6 +152,16 @@
 			path = Models;
 			sourceTree = "<group>";
 		};
+		D211D88ABBD005FC3DDB2100 /* VCS */ = {
+			isa = PBXGroup;
+			children = (
+				41263235F26E37C008B19884 /* JJProvider.swift */,
+				C0B101CC445119702357B1F9 /* VCSDetector.swift */,
+				E3D06F32D48F625FFDCB9908 /* VCSProvider.swift */,
+			);
+			path = VCS;
+			sourceTree = "<group>";
+		};
 		F5A1253252039B8BAE6CE34C /* Config */ = {
 			isa = PBXGroup;
 			children = (
@@ -147,6 +177,7 @@
 				A110C1253A4EE24E74A9F14B /* TempestTests.swift */,
 				8B3105BB65E7C75D14303B28 /* Config */,
 				FF91164A72967F2AA5FFA31C /* Models */,
+				445DCD248556BA05200CFE76 /* VCS */,
 			);
 			path = TempestTests;
 			sourceTree = "<group>";
@@ -269,12 +300,15 @@
 			buildActionMask = 2147483647;
 			files = (
 				D81C4D371029DC49D6AA566B /* AppConfig.swift in Sources */,
+				D7BE8C83CCBBF010E0265733 /* JJProvider.swift in Sources */,
 				5D3FAD9B57F8B92C7EB8D95A /* PathResolver.swift in Sources */,
 				6622326D3144641EEEDBDF75 /* Session.swift in Sources */,
 				E27CE81D1E77F4B036DB9141 /* SourceRepo.swift in Sources */,
 				E5C0CB4B8D19A7971D3DAC76 /* TempestApp.swift in Sources */,
 				52F56DD1F2124EBB7642CB58 /* TempestError.swift in Sources */,
 				84AE33BAD6F0DB106518C3E9 /* TempestWorkspace.swift in Sources */,
+				EE20CAA105FA862BEF3EFA9F /* VCSDetector.swift in Sources */,
+				820825CC4AD0F598DEF0463A /* VCSProvider.swift in Sources */,
 				4243D67AC8DC362A636D509C /* WorkspaceStatus.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -284,9 +318,11 @@
 			buildActionMask = 2147483647;
 			files = (
 				AE6F1DA7CBD4E8DB9E91D9F2 /* AppConfigTests.swift in Sources */,
+				8825D4831216D0374DCDA58B /* JJProviderTests.swift in Sources */,
 				5F9709054D76C14AF17D51AB /* ModelTests.swift in Sources */,
 				D6EDFDCE967FA490D0076C7D /* PathResolverTests.swift in Sources */,
 				6F2021236D7CCBDE0E300AEB /* TempestTests.swift in Sources */,
+				BC173FE5FEE47BD35D5C0270 /* VCSDetectorTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -1,0 +1,98 @@
+import Foundation
+
+final class JJProvider: VCSProvider {
+    let repoPath: URL
+    private let pathResolver = PathResolver()
+
+    init(repoPath: URL) {
+        self.repoPath = repoPath
+    }
+
+    func createWorkspace(name: String, at path: URL) async throws -> TempestWorkspace {
+        try await runJJ(
+            args: ["workspace", "add", path.path, "--name", name],
+            in: repoPath
+        )
+        return TempestWorkspace(name: name, path: path, sourceRepo: repoPath)
+    }
+
+    func listWorkspaceNames() async throws -> [String] {
+        let output = try await runJJ(
+            args: ["workspace", "list"],
+            in: repoPath
+        )
+        // jj workspace list output format: "name: <change-id> <description>"
+        return output.split(separator: "\n").compactMap { line in
+            let name = String(line.prefix(while: { $0 != ":" })).trimmingCharacters(in: .whitespaces)
+            return name.isEmpty ? nil : name
+        }
+    }
+
+    func archiveWorkspace(_ workspace: TempestWorkspace) async throws {
+        try await runJJ(
+            args: ["workspace", "forget", workspace.name],
+            in: repoPath
+        )
+        if FileManager.default.fileExists(atPath: workspace.path.path) {
+            try FileManager.default.removeItem(at: workspace.path)
+        }
+    }
+
+    func diff(for workspace: TempestWorkspace) async throws -> String {
+        try await runJJ(args: ["diff"], in: workspace.path)
+    }
+
+    func status(for workspace: TempestWorkspace) async throws -> String {
+        try await runJJ(args: ["log", "--limit", "5"], in: workspace.path)
+    }
+
+    // MARK: - Private
+
+    @discardableResult
+    private func runJJ(args: [String], in directory: URL) async throws -> String {
+        let jjPath: String
+        do {
+            jjPath = try pathResolver.resolve(binary: "jj", configuredPath: nil)
+        } catch {
+            throw TempestError.jjNotFound
+        }
+
+        return try await withCheckedThrowingContinuation { continuation in
+            DispatchQueue.global().async {
+                let process = Process()
+                process.executableURL = URL(fileURLWithPath: jjPath)
+                process.arguments = args
+                process.currentDirectoryPath = directory.path
+
+                let stdoutPipe = Pipe()
+                let stderrPipe = Pipe()
+                process.standardOutput = stdoutPipe
+                process.standardError = stderrPipe
+
+                do {
+                    try process.run()
+
+                    let stdoutData = stdoutPipe.fileHandleForReading.readDataToEndOfFile()
+                    let stderrData = stderrPipe.fileHandleForReading.readDataToEndOfFile()
+
+                    process.waitUntilExit()
+
+                    let stdout = String(data: stdoutData, encoding: .utf8) ?? ""
+                    let stderr = String(data: stderrData, encoding: .utf8) ?? ""
+
+                    if process.terminationStatus != 0 {
+                        continuation.resume(throwing: TempestError.commandFailed(
+                            command: "jj \(args.joined(separator: " "))",
+                            exitCode: process.terminationStatus,
+                            stderr: stderr
+                        ))
+                    } else {
+                        continuation.resume(returning: stdout)
+                    }
+                } catch {
+                    continuation.resume(throwing: error)
+                }
+            }
+        }
+    }
+}
