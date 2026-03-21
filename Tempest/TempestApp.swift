@@ -4,8 +4,16 @@ extension Notification.Name {
     static let newWorkspaceRequested = Notification.Name("newWorkspaceRequested")
 }
 
+/// Quit the app when the last window closes.
+class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        true
+    }
+}
+
 @main
 struct TempestApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     @State private var manager = WorkspaceManager()
     @State private var showOnboarding = false
 
