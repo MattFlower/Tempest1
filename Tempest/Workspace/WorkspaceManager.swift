@@ -1,0 +1,124 @@
+import Foundation
+import SwiftUI
+
+@Observable
+final class WorkspaceManager {
+    var repos: [SourceRepo] = []
+    var workspaces: [TempestWorkspace] = []
+    var selectedWorkspaceID: UUID?
+    var errorMessage: String?
+
+    private var providers: [URL: VCSProvider] = [:]
+    private(set) var config: AppConfig
+
+    init(config: AppConfig = AppConfig()) {
+        self.config = config
+    }
+
+    // MARK: - Repo Management
+
+    func addRepo(at path: URL) async throws {
+        let provider = try VCSDetector.detect(for: path)
+        let repo = SourceRepo(path: path)
+        repos.append(repo)
+        providers[path] = provider
+
+        try await refreshWorkspaces(for: repo)
+
+        saveRepoList()
+    }
+
+    func addRepoIfExists(atPath path: String) async {
+        let url = URL(fileURLWithPath: path)
+        guard FileManager.default.fileExists(atPath: url.path) else { return }
+        try? await addRepo(at: url)
+    }
+
+    func removeRepo(_ repo: SourceRepo) {
+        repos.removeAll { $0.id == repo.id }
+        workspaces.removeAll { $0.sourceRepo == repo.path }
+        providers.removeValue(forKey: repo.path)
+        saveRepoList()
+    }
+
+    // MARK: - Workspace Management
+
+    func createWorkspace(name: String, for repo: SourceRepo) async throws {
+        guard let provider = providers[repo.path] else { return }
+
+        let wsRoot = URL(fileURLWithPath: config.workspaceRoot)
+            .appendingPathComponent(repo.slug)
+            .appendingPathComponent(name)
+
+        let workspace = try await provider.createWorkspace(name: name, at: wsRoot)
+        workspaces.append(workspace)
+    }
+
+    func archiveWorkspace(_ workspace: TempestWorkspace) async throws {
+        guard let provider = providers[workspace.sourceRepo] else { return }
+        try await provider.archiveWorkspace(workspace)
+        workspaces.removeAll { $0.id == workspace.id }
+    }
+
+    func refreshWorkspaces(for repo: SourceRepo) async throws {
+        guard let provider = providers[repo.path] else { return }
+        let wsNames = try await provider.listWorkspaceNames()
+
+        workspaces.removeAll { $0.sourceRepo == repo.path }
+
+        let wsRoot = URL(fileURLWithPath: config.workspaceRoot)
+            .appendingPathComponent(repo.slug)
+
+        for name in wsNames {
+            if name == "default" {
+                let ws = TempestWorkspace(name: name, path: repo.path, sourceRepo: repo.path)
+                workspaces.append(ws)
+                continue
+            }
+
+            let expectedPath = wsRoot.appendingPathComponent(name)
+            if FileManager.default.fileExists(atPath: expectedPath.path) {
+                let ws = TempestWorkspace(name: name, path: expectedPath, sourceRepo: repo.path)
+                workspaces.append(ws)
+            }
+        }
+    }
+
+    // MARK: - Workspace helpers
+
+    func workspaces(for repo: SourceRepo) -> [TempestWorkspace] {
+        workspaces.filter { $0.sourceRepo == repo.path }
+    }
+
+    var selectedWorkspace: TempestWorkspace? {
+        guard let id = selectedWorkspaceID else { return nil }
+        return workspaces.first { $0.id == id }
+    }
+
+    // MARK: - Persistence
+
+    func loadRepos() async {
+        do {
+            let paths = try AppConfig.loadRepoPaths(from: AppConfig.reposFileURL)
+            for pathStr in paths {
+                let url = URL(fileURLWithPath: pathStr)
+                try? await addRepo(at: url)
+            }
+        } catch {
+            // First launch or corrupt file — start fresh
+        }
+    }
+
+    func loadConfig() {
+        do {
+            config = try AppConfig.load(from: AppConfig.configFileURL)
+        } catch {
+            config = AppConfig()
+        }
+    }
+
+    private func saveRepoList() {
+        let paths = repos.map { $0.path.path }
+        try? AppConfig.saveRepoPaths(paths, to: AppConfig.reposFileURL)
+    }
+}
