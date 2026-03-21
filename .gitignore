@@ -63,3 +63,6 @@ fastlane/test_output
 
 # Superpowers
 .superpowers/
+
+# Ignore xcode builds
+build/
