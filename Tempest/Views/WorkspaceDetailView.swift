@@ -36,12 +36,14 @@ struct WorkspaceDetailView: View {
 
             if let state = terminalState {
                 TempestTerminalView(terminalState: state)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ContentUnavailableView(
                     "No Active Session",
                     systemImage: "terminal",
                     description: Text("Start a new session or resume a previous one.")
                 )
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .onAppear {
