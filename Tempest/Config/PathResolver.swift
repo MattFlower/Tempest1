@@ -35,6 +35,17 @@ struct PathResolver {
         )
     }
 
+    /// Well-known binary install locations that may not be in the login shell PATH.
+    private static let additionalSearchPaths: [String] = {
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        return [
+            "\(home)/.local/bin",       // Claude Code native installer
+            "\(home)/.cargo/bin",       // Rust/cargo (jj often installed via cargo)
+            "/opt/homebrew/bin",        // Homebrew on Apple Silicon
+            "/usr/local/bin",           // Homebrew on Intel / standard location
+        ]
+    }()
+
     private static func captureLoginShellPATH() -> String {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/bin/zsh")
@@ -44,18 +55,27 @@ struct PathResolver {
         process.standardOutput = pipe
         process.standardError = FileHandle.nullDevice
 
+        var shellPATH = "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+
         do {
             try process.run()
             process.waitUntilExit()
             let data = pipe.fileHandleForReading.readDataToEndOfFile()
             if let path = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines),
                !path.isEmpty {
-                return path
+                shellPATH = path
             }
         } catch {
-            // Fall through to default
+            // Use default
         }
 
-        return "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+        // Append well-known paths that may be missing from the login shell
+        let existingDirs = Set(shellPATH.split(separator: ":").map(String.init))
+        let missing = additionalSearchPaths.filter { !existingDirs.contains($0) }
+        if !missing.isEmpty {
+            shellPATH += ":" + missing.joined(separator: ":")
+        }
+
+        return shellPATH
     }
 }
