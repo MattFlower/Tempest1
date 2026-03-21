@@ -19,21 +19,5 @@ struct ContentView: View {
         }
         .frame(minWidth: 900, minHeight: 600)
         .accessibilityIdentifier("main-split-view")
-        .onAppear {
-            NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
-                guard event.modifierFlags.contains(.command),
-                      let chars = event.characters,
-                      let digit = chars.first?.wholeNumberValue,
-                      digit >= 1 && digit <= 9 else {
-                    return event
-                }
-                let index = digit - 1
-                let allWorkspaces = manager.workspaces
-                if index < allWorkspaces.count {
-                    manager.selectedWorkspaceID = allWorkspaces[index].id
-                }
-                return nil
-            }
-        }
     }
 }

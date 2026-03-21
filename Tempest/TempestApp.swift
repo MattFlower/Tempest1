@@ -57,6 +57,19 @@ struct TempestApp: App {
                     )
                 }
                 .keyboardShortcut("\\")
+
+                Divider()
+
+                ForEach(1...9, id: \.self) { digit in
+                    Button("Workspace \(digit)") {
+                        let index = digit - 1
+                        let allWorkspaces = manager.workspaces
+                        if index < allWorkspaces.count {
+                            manager.selectedWorkspaceID = allWorkspaces[index].id
+                        }
+                    }
+                    .keyboardShortcut(KeyEquivalent(Character("\(digit)")), modifiers: .command)
+                }
             }
         }
     }

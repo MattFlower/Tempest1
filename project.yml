@@ -8,8 +8,7 @@ options:
 
 packages:
   libghostty-spm:
-    url: https://github.com/Lakr233/libghostty-spm.git
-    branch: main
+    path: /Users/mflower/code/libghostty-spm
 
 targets:
   Tempest:

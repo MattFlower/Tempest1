@@ -14,7 +14,6 @@ final class SessionManager {
     func createNewSession(in workspacePath: URL) throws -> TerminalViewState {
         let claudePath = try pathResolver.resolve(binary: "claude", configuredPath: config.claudePath)
         let command = buildCommandString(claudePath: claudePath, resume: false)
-
         return makeTerminalState(command: command, workingDirectory: workspacePath.path)
     }
 
@@ -48,6 +47,7 @@ final class SessionManager {
                 .fontSize(14)
                 .custom("command", command)
                 .custom("working-directory", workingDirectory)
+                .custom("term", "xterm-256color")
         )
     }
 }

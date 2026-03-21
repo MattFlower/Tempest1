@@ -83,6 +83,7 @@
 		B743F461EC488475F447F9C0 /* Tempest.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Tempest.entitlements; sourceTree = "<group>"; };
 		C0B101CC445119702357B1F9 /* VCSDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VCSDetector.swift; sourceTree = "<group>"; };
 		C1760C957B30BDB1C2265369 /* TempestTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TempestTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		C3594026600B017EFF13CD0C /* libghostty-spm */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "libghostty-spm"; path = "../libghostty-spm"; sourceTree = SOURCE_ROOT; };
 		DE508F305C2919C4493771D7 /* PathResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PathResolver.swift; sourceTree = "<group>"; };
 		E1ACB97FE5C4590569D6BDD3 /* AppConfigTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppConfigTests.swift; sourceTree = "<group>"; };
 		E34C91CB9C6D2B7EEC6C2311 /* PathResolverTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PathResolverTests.swift; sourceTree = "<group>"; };
@@ -180,6 +181,7 @@
 		686167EF0174DB2F9445E7FC = {
 			isa = PBXGroup;
 			children = (
+				B4C867AB99F7916319CF0BBC /* Packages */,
 				1A10B418039B4B2A50E47918 /* Tempest */,
 				FF7A8ADE40280D299A917481 /* TempestTests */,
 				4FB6414585216D16BD32C7E7 /* TempestUITests */,
@@ -194,6 +196,14 @@
 				E34C91CB9C6D2B7EEC6C2311 /* PathResolverTests.swift */,
 			);
 			path = Config;
+			sourceTree = "<group>";
+		};
+		B4C867AB99F7916319CF0BBC /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				C3594026600B017EFF13CD0C /* libghostty-spm */,
+			);
+			name = Packages;
 			sourceTree = "<group>";
 		};
 		BC1576A729BFB097E97D57C6 /* Terminal */ = {
@@ -353,7 +363,7 @@
 			mainGroup = 686167EF0174DB2F9445E7FC;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				E888500E00BFCF6342829E7D /* XCRemoteSwiftPackageReference "libghostty-spm" */,
+				C6E18A841F5F92DA9E1C5AB2 /* XCLocalSwiftPackageReference "/Users/mflower/code/libghostty-spm" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 272C27644D9DADD966B144B3 /* Products */;
@@ -702,21 +712,16 @@
 		};
 /* End XCConfigurationList section */
 
-/* Begin XCRemoteSwiftPackageReference section */
-		E888500E00BFCF6342829E7D /* XCRemoteSwiftPackageReference "libghostty-spm" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/Lakr233/libghostty-spm.git";
-			requirement = {
-				branch = main;
-				kind = branch;
-			};
+/* Begin XCLocalSwiftPackageReference section */
+		C6E18A841F5F92DA9E1C5AB2 /* XCLocalSwiftPackageReference "/Users/mflower/code/libghostty-spm" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = "/Users/mflower/code/libghostty-spm";
 		};
-/* End XCRemoteSwiftPackageReference section */
+/* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
 		5D80151E54535EA144992C26 /* GhosttyTerminal */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = E888500E00BFCF6342829E7D /* XCRemoteSwiftPackageReference "libghostty-spm" */;
 			productName = GhosttyTerminal;
 		};
 /* End XCSwiftPackageProductDependency section */
