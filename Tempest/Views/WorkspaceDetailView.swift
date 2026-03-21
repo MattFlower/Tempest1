@@ -7,6 +7,7 @@ struct WorkspaceDetailView: View {
     @State private var terminalState: TerminalViewState?
     @State private var sessionManager: SessionManager?
     @State private var errorMessage: String?
+    @State private var showArchiveConfirmation = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -20,8 +21,18 @@ struct WorkspaceDetailView: View {
                 workspace: workspace,
                 onNewSession: { startNewSession() },
                 onResumeSession: { startResumeSession() },
-                onArchive: { archiveWorkspace() }
+                onArchive: { showArchiveConfirmation = true }
             )
+            .confirmationDialog(
+                "Archive '\(workspace.name)'?",
+                isPresented: $showArchiveConfirmation,
+                titleVisibility: .visible
+            ) {
+                Button("Archive", role: .destructive) { archiveWorkspace() }
+                Button("Cancel", role: .cancel) { }
+            } message: {
+                Text("This will delete the workspace directory. Branch history is preserved in the repository.")
+            }
 
             if let state = terminalState {
                 TempestTerminalView(terminalState: state)

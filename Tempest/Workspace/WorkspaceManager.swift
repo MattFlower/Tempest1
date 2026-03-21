@@ -9,7 +9,7 @@ final class WorkspaceManager {
     var errorMessage: String?
 
     private var providers: [URL: VCSProvider] = [:]
-    private(set) var config: AppConfig
+    var config: AppConfig
 
     init(config: AppConfig = AppConfig()) {
         self.config = config

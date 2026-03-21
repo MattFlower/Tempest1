@@ -1,14 +1,28 @@
 import SwiftUI
 
+extension Notification.Name {
+    static let newWorkspaceRequested = Notification.Name("newWorkspaceRequested")
+}
+
 @main
 struct TempestApp: App {
     @State private var manager = WorkspaceManager()
+    @State private var showOnboarding = false
 
     var body: some Scene {
         WindowGroup {
             ContentView(manager: manager)
+                .sheet(isPresented: $showOnboarding) {
+                    OnboardingSheet(manager: manager) {
+                        showOnboarding = false
+                        openRepository()
+                    }
+                }
                 .task {
                     manager.loadConfig()
+                    if !FileManager.default.fileExists(atPath: AppConfig.configFileURL.path) {
+                        showOnboarding = true
+                    }
                     if let testRepo = ProcessInfo.processInfo.environment["TEMPEST_TEST_REPO"] {
                         await manager.addRepoIfExists(atPath: testRepo)
                     }
@@ -21,6 +35,20 @@ struct TempestApp: App {
                     openRepository()
                 }
                 .keyboardShortcut("o")
+
+                Button("New Workspace...") {
+                    NotificationCenter.default.post(name: .newWorkspaceRequested, object: nil)
+                }
+                .keyboardShortcut("n", modifiers: [.command, .shift])
+            }
+
+            CommandGroup(after: .sidebar) {
+                Button("Toggle Sidebar") {
+                    NSApp.keyWindow?.firstResponder?.tryToPerform(
+                        #selector(NSSplitViewController.toggleSidebar(_:)), with: nil
+                    )
+                }
+                .keyboardShortcut("\\")
             }
         }
     }
