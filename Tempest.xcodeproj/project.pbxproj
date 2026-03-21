@@ -7,9 +7,15 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		4243D67AC8DC362A636D509C /* WorkspaceStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA95AD83A0F40463026E5BEC /* WorkspaceStatus.swift */; };
+		52F56DD1F2124EBB7642CB58 /* TempestError.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6D459445EB5F9F9A42985CC /* TempestError.swift */; };
+		5F9709054D76C14AF17D51AB /* ModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96A0B38CBD8507BB513F297D /* ModelTests.swift */; };
+		6622326D3144641EEEDBDF75 /* Session.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FDA4CAFCF9189A066C59156 /* Session.swift */; };
 		6F2021236D7CCBDE0E300AEB /* TempestTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A110C1253A4EE24E74A9F14B /* TempestTests.swift */; };
+		84AE33BAD6F0DB106518C3E9 /* TempestWorkspace.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4C7CEE7410C86A78F8048AA /* TempestWorkspace.swift */; };
 		B0BA0689626E7AAF89E633BE /* GhosttyTerminal in Frameworks */ = {isa = PBXBuildFile; productRef = 5D80151E54535EA144992C26 /* GhosttyTerminal */; };
 		BB2035ACA339E6FAA6555C56 /* TempestUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4555AD41627E9BD24B4FF693 /* TempestUITests.swift */; };
+		E27CE81D1E77F4B036DB9141 /* SourceRepo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DC2C4A1CCB4BB6CF1ACE394 /* SourceRepo.swift */; };
 		E5C0CB4B8D19A7971D3DAC76 /* TempestApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C396E084F6F4D7C35473587 /* TempestApp.swift */; };
 /* End PBXBuildFile section */
 
@@ -31,13 +37,19 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		0DC2C4A1CCB4BB6CF1ACE394 /* SourceRepo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SourceRepo.swift; sourceTree = "<group>"; };
 		14F49D2DC010539DA7835810 /* TempestUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TempestUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		1C396E084F6F4D7C35473587 /* TempestApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TempestApp.swift; sourceTree = "<group>"; };
 		2E9E890DC04F4C9F4BE4A10B /* Tempest.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Tempest.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		3FDA4CAFCF9189A066C59156 /* Session.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Session.swift; sourceTree = "<group>"; };
 		4555AD41627E9BD24B4FF693 /* TempestUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TempestUITests.swift; sourceTree = "<group>"; };
+		96A0B38CBD8507BB513F297D /* ModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelTests.swift; sourceTree = "<group>"; };
 		A110C1253A4EE24E74A9F14B /* TempestTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TempestTests.swift; sourceTree = "<group>"; };
+		A4C7CEE7410C86A78F8048AA /* TempestWorkspace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TempestWorkspace.swift; sourceTree = "<group>"; };
+		B6D459445EB5F9F9A42985CC /* TempestError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TempestError.swift; sourceTree = "<group>"; };
 		B743F461EC488475F447F9C0 /* Tempest.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Tempest.entitlements; sourceTree = "<group>"; };
 		C1760C957B30BDB1C2265369 /* TempestTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TempestTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		FA95AD83A0F40463026E5BEC /* WorkspaceStatus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkspaceStatus.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -57,6 +69,7 @@
 			children = (
 				B743F461EC488475F447F9C0 /* Tempest.entitlements */,
 				1C396E084F6F4D7C35473587 /* TempestApp.swift */,
+				C89C8227DE4747A51C744751 /* Models */,
 			);
 			path = Tempest;
 			sourceTree = "<group>";
@@ -89,12 +102,33 @@
 			);
 			sourceTree = "<group>";
 		};
+		C89C8227DE4747A51C744751 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				3FDA4CAFCF9189A066C59156 /* Session.swift */,
+				0DC2C4A1CCB4BB6CF1ACE394 /* SourceRepo.swift */,
+				B6D459445EB5F9F9A42985CC /* TempestError.swift */,
+				A4C7CEE7410C86A78F8048AA /* TempestWorkspace.swift */,
+				FA95AD83A0F40463026E5BEC /* WorkspaceStatus.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
 		FF7A8ADE40280D299A917481 /* TempestTests */ = {
 			isa = PBXGroup;
 			children = (
 				A110C1253A4EE24E74A9F14B /* TempestTests.swift */,
+				FF91164A72967F2AA5FFA31C /* Models */,
 			);
 			path = TempestTests;
+			sourceTree = "<group>";
+		};
+		FF91164A72967F2AA5FFA31C /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				96A0B38CBD8507BB513F297D /* ModelTests.swift */,
+			);
+			path = Models;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -206,7 +240,12 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				6622326D3144641EEEDBDF75 /* Session.swift in Sources */,
+				E27CE81D1E77F4B036DB9141 /* SourceRepo.swift in Sources */,
 				E5C0CB4B8D19A7971D3DAC76 /* TempestApp.swift in Sources */,
+				52F56DD1F2124EBB7642CB58 /* TempestError.swift in Sources */,
+				84AE33BAD6F0DB106518C3E9 /* TempestWorkspace.swift in Sources */,
+				4243D67AC8DC362A636D509C /* WorkspaceStatus.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -214,6 +253,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				5F9709054D76C14AF17D51AB /* ModelTests.swift in Sources */,
 				6F2021236D7CCBDE0E300AEB /* TempestTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
