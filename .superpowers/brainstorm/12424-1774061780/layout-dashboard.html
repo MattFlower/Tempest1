@@ -1,0 +1,151 @@
+<h2>Tempest — Layout Options</h2>
+<p class="subtitle">Which overall layout structure feels right for managing parallel workspaces?</p>
+
+<div class="options">
+  <div class="option" data-choice="a" onclick="toggleSelect(this)">
+    <div class="letter">A</div>
+    <div class="content">
+      <h3>Sidebar + Main (Xcode-style)</h3>
+      <p>Collapsible sidebar with repo/workspace tree. Main area shows dashboard or workspace terminal.</p>
+      <div class="mockup" style="margin-top: 12px;">
+        <div class="mockup-body" style="display: flex; height: 320px; font-size: 12px;">
+          <!-- Sidebar -->
+          <div style="width: 220px; background: #1a1a2e; border-right: 1px solid #333; padding: 0; flex-shrink: 0; display: flex; flex-direction: column;">
+            <div style="padding: 12px 14px; border-bottom: 1px solid #333; font-weight: 600; color: #ccc; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px;">Repositories</div>
+            <div style="padding: 8px 14px; color: #888; font-size: 11px;">▼ ~/code/Tempest</div>
+            <div style="padding: 6px 14px 6px 28px; background: #2a2a4a; color: #e0e0ff; border-left: 2px solid #6366f1;">⟐ auth-refactor</div>
+            <div style="padding: 6px 14px 6px 28px; color: #aaa;">⟐ api-endpoints</div>
+            <div style="padding: 6px 14px 6px 28px; color: #aaa;">⟐ fix-tests</div>
+            <div style="padding: 8px 14px; color: #888; font-size: 11px;">▶ ~/code/OtherProject</div>
+            <div style="flex: 1;"></div>
+            <div style="padding: 10px 14px; border-top: 1px solid #333; color: #6366f1; font-size: 12px; cursor: pointer;">+ New Workspace</div>
+          </div>
+          <!-- Main area -->
+          <div style="flex: 1; display: flex; flex-direction: column; background: #0d0d1a;">
+            <!-- Toolbar -->
+            <div style="padding: 8px 16px; border-bottom: 1px solid #333; display: flex; align-items: center; gap: 12px;">
+              <span style="color: #e0e0ff; font-weight: 600;">auth-refactor</span>
+              <span style="background: #22c55e; color: #000; padding: 2px 8px; border-radius: 10px; font-size: 10px; font-weight: 600;">RUNNING</span>
+              <div style="flex:1;"></div>
+              <span style="color: #888; font-size: 11px; padding: 3px 10px; border: 1px solid #444; border-radius: 4px;">New Session</span>
+              <span style="color: #888; font-size: 11px; padding: 3px 10px; border: 1px solid #444; border-radius: 4px;">Resume</span>
+              <span style="color: #888; font-size: 11px; padding: 3px 10px; border: 1px solid #444; border-radius: 4px;">⌘D Diff</span>
+            </div>
+            <!-- Terminal -->
+            <div style="flex: 1; padding: 12px; font-family: monospace; font-size: 11px; color: #a0ffa0; line-height: 1.5;">
+              <div style="color: #888;">╭────────────────────────────────────────╮</div>
+              <div style="color: #888;">│ ◆ <span style="color:#6366f1;">Claude Code</span>                         │</div>
+              <div style="color: #888;">╰────────────────────────────────────────╯</div>
+              <div style="margin-top: 8px; color: #ccc;">I'll refactor the auth module to use the new</div>
+              <div style="color: #ccc;">token-based approach. Let me start by reading</div>
+              <div style="color: #ccc;">the existing implementation...</div>
+              <div style="margin-top: 8px; color: #666;">› Read src/auth/handler.swift</div>
+              <div style="color: #666;">› Read src/auth/token.swift</div>
+              <div style="margin-top: 8px; color: #a0ffa0;">█</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="option" data-choice="b" onclick="toggleSelect(this)">
+    <div class="letter">B</div>
+    <div class="content">
+      <h3>Tab Bar + Dashboard (Browser-style)</h3>
+      <p>Top tab bar with one tab per workspace. First tab is always the dashboard overview.</p>
+      <div class="mockup" style="margin-top: 12px;">
+        <div class="mockup-body" style="display: flex; flex-direction: column; height: 320px; font-size: 12px;">
+          <!-- Tab bar -->
+          <div style="display: flex; background: #1a1a2e; border-bottom: 1px solid #333;">
+            <div style="padding: 10px 18px; color: #6366f1; border-bottom: 2px solid #6366f1; font-size: 12px;">◉ Dashboard</div>
+            <div style="padding: 10px 18px; color: #ccc; font-size: 12px; background: #0d0d1a;">auth-refactor <span style="color: #22c55e;">●</span></div>
+            <div style="padding: 10px 18px; color: #888; font-size: 12px;">api-endpoints <span style="color: #22c55e;">●</span></div>
+            <div style="padding: 10px 18px; color: #888; font-size: 12px;">fix-tests <span style="color: #eab308;">●</span></div>
+            <div style="flex:1; background: #1a1a2e;"></div>
+            <div style="padding: 10px 18px; color: #6366f1; font-size: 16px; background: #1a1a2e;">+</div>
+          </div>
+          <!-- Dashboard grid -->
+          <div style="flex: 1; padding: 16px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; background: #0d0d1a;">
+            <!-- Card 1 -->
+            <div style="background: #1a1a2e; border: 1px solid #333; border-radius: 8px; padding: 14px;">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span style="color: #e0e0ff; font-weight: 600;">auth-refactor</span>
+                <span style="color: #22c55e; font-size: 18px;">●</span>
+              </div>
+              <div style="color: #888; font-size: 11px; margin-top: 8px;">Running — refactoring auth module</div>
+              <div style="color: #666; font-size: 10px; margin-top: 6px;">Started 12m ago</div>
+            </div>
+            <!-- Card 2 -->
+            <div style="background: #1a1a2e; border: 1px solid #333; border-radius: 8px; padding: 14px;">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span style="color: #e0e0ff; font-weight: 600;">api-endpoints</span>
+                <span style="color: #22c55e; font-size: 18px;">●</span>
+              </div>
+              <div style="color: #888; font-size: 11px; margin-top: 8px;">Running — adding REST endpoints</div>
+              <div style="color: #666; font-size: 10px; margin-top: 6px;">Started 8m ago</div>
+            </div>
+            <!-- Card 3 -->
+            <div style="background: #1a1a2e; border: 1px solid #333; border-radius: 8px; padding: 14px;">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span style="color: #e0e0ff; font-weight: 600;">fix-tests</span>
+                <span style="color: #eab308; font-size: 18px;">●</span>
+              </div>
+              <div style="color: #888; font-size: 11px; margin-top: 8px;">Exited — 3 tests still failing</div>
+              <div style="color: #666; font-size: 10px; margin-top: 6px;">Finished 2m ago</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="option" data-choice="c" onclick="toggleSelect(this)">
+    <div class="letter">C</div>
+    <div class="content">
+      <h3>Sidebar + Tabs (Hybrid)</h3>
+      <p>Sidebar for repo/workspace navigation. Tab bar within the main area for quick switching between open workspaces. Best of both.</p>
+      <div class="mockup" style="margin-top: 12px;">
+        <div class="mockup-body" style="display: flex; height: 320px; font-size: 12px;">
+          <!-- Sidebar -->
+          <div style="width: 200px; background: #1a1a2e; border-right: 1px solid #333; padding: 0; flex-shrink: 0; display: flex; flex-direction: column;">
+            <div style="padding: 12px 14px; border-bottom: 1px solid #333; font-weight: 600; color: #ccc; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px;">Repos</div>
+            <div style="padding: 8px 14px; color: #888; font-size: 11px;">▼ Tempest</div>
+            <div style="padding: 6px 14px 6px 24px; color: #aaa; font-size: 11px;">⟐ auth-refactor <span style="color: #22c55e;">●</span></div>
+            <div style="padding: 6px 14px 6px 24px; color: #aaa; font-size: 11px;">⟐ api-endpoints <span style="color: #22c55e;">●</span></div>
+            <div style="padding: 6px 14px 6px 24px; color: #aaa; font-size: 11px;">⟐ fix-tests <span style="color: #eab308;">●</span></div>
+            <div style="flex: 1;"></div>
+            <div style="padding: 10px 14px; border-top: 1px solid #333; color: #6366f1; font-size: 12px;">+ New Workspace</div>
+          </div>
+          <!-- Main area with tabs -->
+          <div style="flex: 1; display: flex; flex-direction: column; background: #0d0d1a;">
+            <!-- Tab bar -->
+            <div style="display: flex; background: #151528; border-bottom: 1px solid #333;">
+              <div style="padding: 7px 16px; color: #6366f1; border-bottom: 2px solid #6366f1; font-size: 11px;">◉ Overview</div>
+              <div style="padding: 7px 16px; color: #ccc; font-size: 11px; background: #0d0d1a;">auth-refactor ×</div>
+              <div style="padding: 7px 16px; color: #888; font-size: 11px;">api-endpoints ×</div>
+            </div>
+            <!-- Terminal content -->
+            <div style="display: flex; flex-direction: column; flex: 1;">
+              <div style="padding: 6px 16px; border-bottom: 1px solid #2a2a3a; display: flex; align-items: center; gap: 10px;">
+                <span style="color: #e0e0ff; font-weight: 600; font-size: 12px;">auth-refactor</span>
+                <span style="background: #22c55e; color: #000; padding: 1px 7px; border-radius: 10px; font-size: 9px; font-weight: 600;">RUNNING</span>
+                <div style="flex:1;"></div>
+                <span style="color: #666; font-size: 10px; padding: 2px 8px; border: 1px solid #333; border-radius: 3px;">New</span>
+                <span style="color: #666; font-size: 10px; padding: 2px 8px; border: 1px solid #333; border-radius: 3px;">Resume</span>
+                <span style="color: #666; font-size: 10px; padding: 2px 8px; border: 1px solid #333; border-radius: 3px;">⌘D Diff</span>
+              </div>
+              <div style="flex: 1; padding: 12px; font-family: monospace; font-size: 11px; color: #a0ffa0; line-height: 1.5;">
+                <div style="color: #888;">╭──────────────────────────────────────╮</div>
+                <div style="color: #888;">│ ◆ <span style="color:#6366f1;">Claude Code</span>                       │</div>
+                <div style="color: #888;">╰──────────────────────────────────────╯</div>
+                <div style="margin-top: 8px; color: #ccc;">I'll refactor the auth module...</div>
+                <div style="margin-top: 8px; color: #a0ffa0;">█</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

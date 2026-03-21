@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Tempest — Layout v2</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #0c0c14;
+    color: #e0e0e8;
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* macOS-style title bar */
+  .titlebar {
+    height: 38px;
+    background: linear-gradient(180deg, #1e1e2e 0%, #181825 100%);
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    -webkit-app-region: drag;
+  }
+  .traffic-lights {
+    display: flex;
+    gap: 8px;
+    margin-right: 16px;
+  }
+  .traffic-light {
+    width: 12px; height: 12px; border-radius: 50%;
+  }
+  .tl-close { background: #ff5f57; }
+  .tl-minimize { background: #febc2e; }
+  .tl-maximize { background: #28c840; }
+  .titlebar-text {
+    font-size: 13px;
+    color: rgba(255,255,255,0.5);
+    font-weight: 500;
+    flex: 1;
+    text-align: center;
+    margin-right: 60px;
+  }
+
+  /* Main layout */
+  .app {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    width: 240px;
+    background: #13131f;
+    border-right: 1px solid rgba(255,255,255,0.06);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+  }
+  .sidebar-section-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.3);
+    padding: 16px 16px 8px;
+  }
+  .repo-item {
+    padding: 6px 16px;
+    font-size: 13px;
+    color: rgba(255,255,255,0.5);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+  }
+  .repo-item .chevron {
+    font-size: 9px;
+    color: rgba(255,255,255,0.3);
+    width: 12px;
+  }
+  .repo-item .repo-icon {
+    font-size: 14px;
+    opacity: 0.5;
+  }
+  .workspace-item {
+    padding: 7px 16px 7px 40px;
+    font-size: 13px;
+    color: rgba(255,255,255,0.6);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    border-radius: 0;
+    transition: all 0.15s ease;
+    position: relative;
+  }
+  .workspace-item:hover {
+    background: rgba(255,255,255,0.04);
+  }
+  .workspace-item.active {
+    background: rgba(99, 102, 241, 0.12);
+    color: #c4c6ff;
+  }
+  .workspace-item.active::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 4px;
+    bottom: 4px;
+    width: 2px;
+    background: #818cf8;
+    border-radius: 0 2px 2px 0;
+  }
+  .workspace-item .status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    margin-left: auto;
+  }
+  .status-running {
+    background: #34d399;
+    box-shadow: 0 0 6px rgba(52, 211, 153, 0.4);
+    animation: pulse 2s ease-in-out infinite;
+  }
+  .status-exited {
+    background: #fbbf24;
+  }
+  .status-idle {
+    background: rgba(255,255,255,0.15);
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+  .sidebar-footer {
+    margin-top: auto;
+    padding: 12px 16px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+  }
+  .new-workspace-btn {
+    font-size: 13px;
+    color: #818cf8;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 0;
+    transition: color 0.15s ease;
+  }
+  .new-workspace-btn:hover {
+    color: #a5b4fc;
+  }
+  .new-workspace-btn .plus {
+    font-size: 16px;
+    font-weight: 300;
+  }
+
+  /* Main content */
+  .main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    background: #0c0c14;
+    min-width: 0;
+  }
+
+  /* Workspace header */
+  .workspace-header {
+    padding: 10px 20px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: rgba(255,255,255,0.02);
+  }
+  .workspace-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: #e0e0f0;
+  }
+  .workspace-badge {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 10px;
+    letter-spacing: 0.3px;
+  }
+  .badge-running {
+    background: rgba(52, 211, 153, 0.15);
+    color: #34d399;
+    border: 1px solid rgba(52, 211, 153, 0.25);
+  }
+  .workspace-actions {
+    margin-left: auto;
+    display: flex;
+    gap: 6px;
+  }
+  .action-btn {
+    font-size: 11px;
+    color: rgba(255,255,255,0.4);
+    padding: 4px 10px;
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 5px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    background: transparent;
+  }
+  .action-btn:hover {
+    color: rgba(255,255,255,0.7);
+    border-color: rgba(255,255,255,0.2);
+    background: rgba(255,255,255,0.04);
+  }
+  .action-btn kbd {
+    font-size: 10px;
+    color: rgba(255,255,255,0.25);
+    margin-right: 4px;
+    font-family: -apple-system, sans-serif;
+  }
+
+  /* Terminal area */
+  .terminal-container {
+    flex: 1;
+    padding: 2px;
+    overflow: hidden;
+  }
+  .terminal {
+    width: 100%;
+    height: 100%;
+    padding: 16px 20px;
+    font-family: 'SF Mono', 'JetBrains Mono', 'Fira Code', 'Menlo', monospace;
+    font-size: 13px;
+    line-height: 1.65;
+    color: #b4b4c8;
+    overflow-y: auto;
+  }
+  .terminal .prompt {
+    color: #818cf8;
+  }
+  .terminal .claude-header {
+    color: rgba(255,255,255,0.2);
+  }
+  .terminal .claude-name {
+    color: #818cf8;
+    font-weight: 600;
+  }
+  .terminal .output {
+    color: #c8c8dc;
+  }
+  .terminal .tool-use {
+    color: rgba(255,255,255,0.3);
+    font-size: 12px;
+  }
+  .terminal .tool-icon {
+    color: #34d399;
+    margin-right: 4px;
+  }
+  .terminal .cursor-line {
+    display: flex;
+    align-items: center;
+    margin-top: 4px;
+  }
+  .terminal .cursor {
+    display: inline-block;
+    width: 8px;
+    height: 18px;
+    background: #818cf8;
+    animation: blink 1s step-end infinite;
+    margin-left: 2px;
+  }
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0; }
+  }
+
+  /* Annotation */
+  .annotation {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(30, 30, 50, 0.95);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 8px;
+    padding: 10px 20px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.5);
+    backdrop-filter: blur(10px);
+  }
+</style>
+</head>
+<body>
+  <div class="titlebar">
+    <div class="traffic-lights">
+      <div class="traffic-light tl-close"></div>
+      <div class="traffic-light tl-minimize"></div>
+      <div class="traffic-light tl-maximize"></div>
+    </div>
+    <div class="titlebar-text">Tempest</div>
+  </div>
+
+  <div class="app">
+    <div class="sidebar">
+      <div class="sidebar-section-label">Repositories</div>
+
+      <div class="repo-item">
+        <span class="chevron">▾</span>
+        <span class="repo-icon">📁</span>
+        Tempest
+      </div>
+
+      <div class="workspace-item active">
+        <span style="opacity: 0.5;">⟐</span>
+        auth-refactor
+        <div class="status-dot status-running"></div>
+      </div>
+      <div class="workspace-item">
+        <span style="opacity: 0.4;">⟐</span>
+        api-endpoints
+        <div class="status-dot status-running"></div>
+      </div>
+      <div class="workspace-item">
+        <span style="opacity: 0.4;">⟐</span>
+        fix-tests
+        <div class="status-dot status-exited"></div>
+      </div>
+      <div class="workspace-item">
+        <span style="opacity: 0.4;">⟐</span>
+        db-migration
+        <div class="status-dot status-idle"></div>
+      </div>
+
+      <div style="height: 16px;"></div>
+
+      <div class="repo-item" style="opacity: 0.5;">
+        <span class="chevron">▸</span>
+        <span class="repo-icon">📁</span>
+        OtherProject
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="new-workspace-btn">
+          <span class="plus">+</span>
+          New Workspace
+        </div>
+      </div>
+    </div>
+
+    <div class="main">
+      <div class="workspace-header">
+        <div class="workspace-name">auth-refactor</div>
+        <div class="workspace-badge badge-running">RUNNING</div>
+        <div class="workspace-actions">
+          <div class="action-btn"><kbd>⌘T</kbd> New Session</div>
+          <div class="action-btn">Resume</div>
+          <div class="action-btn"><kbd>⌘D</kbd> Diff</div>
+          <div class="action-btn"><kbd>⌘⌫</kbd> Archive</div>
+        </div>
+      </div>
+
+      <div class="terminal-container">
+        <div class="terminal">
+          <div class="claude-header">╭──────────────────────────────────────────────────╮</div>
+          <div class="claude-header">│  ◆  <span class="claude-name">Claude Code</span> <span style="color: rgba(255,255,255,0.15);">v1.0.23</span>                          │</div>
+          <div class="claude-header">╰──────────────────────────────────────────────────╯</div>
+          <div style="height: 12px;"></div>
+          <div class="output" style="color: #e0e0f0;">I'll refactor the auth module to use token-based authentication.</div>
+          <div class="output" style="color: #e0e0f0;">Let me start by understanding the current implementation.</div>
+          <div style="height: 12px;"></div>
+          <div class="tool-use"><span class="tool-icon">▸</span> Read <span style="color: rgba(255,255,255,0.5);">src/auth/handler.swift</span></div>
+          <div class="tool-use"><span class="tool-icon">▸</span> Read <span style="color: rgba(255,255,255,0.5);">src/auth/token.swift</span></div>
+          <div class="tool-use"><span class="tool-icon">▸</span> Read <span style="color: rgba(255,255,255,0.5);">src/auth/middleware.swift</span></div>
+          <div style="height: 12px;"></div>
+          <div class="output">The current auth uses session cookies stored in <span style="color: #818cf8;">AuthMiddleware</span>.</div>
+          <div class="output">I'll replace this with JWT tokens. Here's my plan:</div>
+          <div style="height: 8px;"></div>
+          <div class="output" style="color: rgba(255,255,255,0.6);">  1. Create <span style="color: #818cf8;">TokenService</span> for JWT generation and validation</div>
+          <div class="output" style="color: rgba(255,255,255,0.6);">  2. Update <span style="color: #818cf8;">AuthMiddleware</span> to check Bearer tokens</div>
+          <div class="output" style="color: rgba(255,255,255,0.6);">  3. Add refresh token rotation</div>
+          <div class="output" style="color: rgba(255,255,255,0.6);">  4. Update tests</div>
+          <div style="height: 12px;"></div>
+          <div class="tool-use"><span class="tool-icon" style="color: #818cf8;">▸</span> Write <span style="color: rgba(255,255,255,0.5);">src/auth/token_service.swift</span></div>
+          <div style="height: 16px;"></div>
+          <div class="cursor-line">
+            <span class="prompt">❯ </span>
+            <span class="cursor"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="annotation">
+    Sidebar + Main layout — refined design treatment. Sidebar is collapsible (⌘\).
+  </div>
+</body>
+</html>
