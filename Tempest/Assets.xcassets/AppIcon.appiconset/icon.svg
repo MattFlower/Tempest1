@@ -1,0 +1,60 @@
+<svg viewBox="0 0 512 512" width="1024" height="1024" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <clipPath id="iconClip">
+      <rect width="512" height="512" rx="108" ry="108"/>
+    </clipPath>
+    <clipPath id="innerClip">
+      <rect x="81" y="81" width="350" height="350" rx="52" ry="52"/>
+    </clipPath>
+    <filter id="shadow" x="-10%" y="-10%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="6" stdDeviation="20" flood-color="#000000" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+  <g clip-path="url(#iconClip)">
+    <!-- White background -->
+    <rect width="512" height="512" fill="#ffffff"/>
+
+    <!-- Black rounded square with drop shadow -->
+    <rect x="81" y="81" width="350" height="350" rx="52" ry="52" fill="#0d0d0d" filter="url(#shadow)"/>
+
+    <!-- Tunnel clipped to the black square -->
+    <g clip-path="url(#innerClip)">
+      <g transform="translate(256, 256) scale(0.55) translate(-256, -234)">
+        <!-- Segment 0: lighter blue -->
+        <polygon points="256,16 280,17 259,267 256,267" fill="#5566ff"/>
+        <!-- Segment 1: electric blue -->
+        <polygon points="280,17 352,22 269,269 259,267" fill="#2222ff"/>
+        <!-- Segment 2: lighter blue -->
+        <polygon points="352,22 434,62 280,275 269,269" fill="#5566ff"/>
+        <!-- Segment 3: electric blue -->
+        <polygon points="434,62 486,132 288,283 280,275" fill="#2222ff"/>
+        <!-- Segment 4: lighter blue -->
+        <polygon points="486,132 502,218 294,293 288,283" fill="#5566ff"/>
+        <!-- Segment 5: electric blue -->
+        <polygon points="502,218 492,306 296,307 294,293" fill="#2222ff"/>
+        <!-- Segment 6: lighter blue -->
+        <polygon points="492,306 456,382 293,321 296,307" fill="#5566ff"/>
+        <!-- Segment 7: electric blue (adjacent to yellow) -->
+        <polygon points="456,382 332,448 275,342 293,321" fill="#2222ff"/>
+        <!-- Segment 8: YELLOW player tribute -->
+        <polygon points="332,448 256,452 256,347 275,342" fill="#ffdd00"/>
+        <!-- Segment 9: electric blue (adjacent to yellow) -->
+        <polygon points="256,452 180,448 237,342 256,347" fill="#2222ff"/>
+        <!-- Segment 10: lighter blue -->
+        <polygon points="180,448 56,382 219,321 237,342" fill="#5566ff"/>
+        <!-- Segment 11: electric blue -->
+        <polygon points="56,382 20,306 216,307 219,321" fill="#2222ff"/>
+        <!-- Segment 12: lighter blue -->
+        <polygon points="20,306 10,218 218,293 216,307" fill="#5566ff"/>
+        <!-- Segment 13: electric blue -->
+        <polygon points="10,218 26,132 224,283 218,293" fill="#2222ff"/>
+        <!-- Segment 14: lighter blue -->
+        <polygon points="26,132 78,62 232,275 224,283" fill="#5566ff"/>
+        <!-- Segment 15: electric blue -->
+        <polygon points="78,62 160,22 243,269 232,275" fill="#2222ff"/>
+        <!-- Segment 16: lighter blue -->
+        <polygon points="160,22 256,16 256,267 243,269" fill="#5566ff"/>
+      </g>
+    </g>
+  </g>
+</svg>

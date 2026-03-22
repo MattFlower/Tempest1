@@ -26,6 +26,7 @@ targets:
         SWIFT_VERSION: "6.0"
         CODE_SIGN_ENTITLEMENTS: Tempest/Tempest.entitlements
         GENERATE_INFOPLIST_FILE: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     entitlements:
       path: Tempest/Tempest.entitlements
       properties:

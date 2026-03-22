@@ -38,6 +38,7 @@
 		BB2035ACA339E6FAA6555C56 /* TempestUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4555AD41627E9BD24B4FF693 /* TempestUITests.swift */; };
 		BC173FE5FEE47BD35D5C0270 /* VCSDetectorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05D3F3930F573800C30248E2 /* VCSDetectorTests.swift */; };
 		C6E28DD76693A08A39821D03 /* WorkspaceManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CAEC3BFA46117368F36A9D9 /* WorkspaceManager.swift */; };
+		D68A29CC07481A333A053B74 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4F493B7F5194DD390AC9CB06 /* Assets.xcassets */; };
 		D6EDFDCE967FA490D0076C7D /* PathResolverTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E34C91CB9C6D2B7EEC6C2311 /* PathResolverTests.swift */; };
 		D7BE8C83CCBBF010E0265733 /* JJProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41263235F26E37C008B19884 /* JJProvider.swift */; };
 		D81C4D371029DC49D6AA566B /* AppConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20B2B6FE05AECE8A1B8D6AA3 /* AppConfig.swift */; };
@@ -85,6 +86,7 @@
 		41263235F26E37C008B19884 /* JJProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JJProvider.swift; sourceTree = "<group>"; };
 		4555AD41627E9BD24B4FF693 /* TempestUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TempestUITests.swift; sourceTree = "<group>"; };
 		49DAF60622CBF16CD153E3F7 /* SessionManagerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionManagerTests.swift; sourceTree = "<group>"; };
+		4F493B7F5194DD390AC9CB06 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		526BE32FD6BCF17458C1DA4E /* TempestUITestsLaunchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TempestUITestsLaunchTests.swift; sourceTree = "<group>"; };
 		5CAEC3BFA46117368F36A9D9 /* WorkspaceManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkspaceManager.swift; sourceTree = "<group>"; };
 		5D9D5FE7ADFDA9B1C04EDA56 /* SessionStateManagerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionStateManagerTests.swift; sourceTree = "<group>"; };
@@ -134,6 +136,7 @@
 		1A10B418039B4B2A50E47918 /* Tempest */ = {
 			isa = PBXGroup;
 			children = (
+				4F493B7F5194DD390AC9CB06 /* Assets.xcassets */,
 				B743F461EC488475F447F9C0 /* Tempest.entitlements */,
 				1C396E084F6F4D7C35473587 /* TempestApp.swift */,
 				F5A1253252039B8BAE6CE34C /* Config */,
@@ -334,6 +337,7 @@
 			buildConfigurationList = A16BCF3BE5501176D167AF76 /* Build configuration list for PBXNativeTarget "Tempest" */;
 			buildPhases = (
 				A6F10DF6FBA82DA7F06896EA /* Sources */,
+				12ADC7DF94977EA8855313F0 /* Resources */,
 				9E698C6EB90614372F8FC5E8 /* Frameworks */,
 			);
 			buildRules = (
@@ -403,6 +407,17 @@
 			);
 		};
 /* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		12ADC7DF94977EA8855313F0 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D68A29CC07481A333A053B74 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		2A9AB289503593C1EEC603D0 /* Sources */ = {
