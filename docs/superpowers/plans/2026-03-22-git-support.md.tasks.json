@@ -1,0 +1,14 @@
+{
+  "planPath": "docs/superpowers/plans/2026-03-22-git-support.md",
+  "tasks": [
+    {"id": 1, "subject": "Task 1: Update VCSProvider protocol and TempestError", "status": "pending"},
+    {"id": 2, "subject": "Task 2: Update AppConfig, JJProvider, and JJProviderTests", "status": "pending", "blockedBy": [1]},
+    {"id": 3, "subject": "Task 3: Create GitProvider, update VCSDetector and WorkspaceManager", "status": "pending", "blockedBy": [2]},
+    {"id": 4, "subject": "Task 4: Update VCSDetectorTests", "status": "pending", "blockedBy": [3]},
+    {"id": 5, "subject": "Task 5: Write GitProvider tests", "status": "pending", "blockedBy": [4]},
+    {"id": 6, "subject": "Task 6: Update OnboardingSheet", "status": "pending", "blockedBy": [3]},
+    {"id": 7, "subject": "Task 7: Update NewWorkspaceSheet with branch field", "status": "pending", "blockedBy": [3]},
+    {"id": 8, "subject": "Task 8: Final verification", "status": "pending", "blockedBy": [5, 6, 7]}
+  ],
+  "lastUpdated": "2026-03-22T12:55:00Z"
+}
