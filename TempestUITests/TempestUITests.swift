@@ -17,23 +17,18 @@ final class TempestUITests: XCTestCase {
         try fm.createDirectory(atPath: testRepoPath, withIntermediateDirectories: true, attributes: nil)
         try fm.createDirectory(atPath: testConfigDir, withIntermediateDirectories: true, attributes: nil)
 
-        // Find jj via login shell PATH (GUI apps don't inherit PATH)
-        let pathProcess = Process()
-        pathProcess.executableURL = URL(fileURLWithPath: "/bin/zsh")
-        pathProcess.arguments = ["-l", "-c", "which jj"]
-        let pathPipe = Pipe()
-        pathProcess.standardOutput = pathPipe
-        try pathProcess.run()
-        pathProcess.waitUntilExit()
-        let jjPath = String(data: pathPipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8)?
-            .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        // Find jj by searching the inherited PATH directly.
+        // Don't spawn a login shell — the UI test runner's sandbox
+        // may not source .zprofile/.zshrc correctly.
+        let jjPath = findBinary("jj")
 
-        guard !jjPath.isEmpty else {
+        guard let jjPath else {
             throw XCTSkip("jj not available — skipping E2E tests")
         }
 
         let initProcess = Process()
         initProcess.executableURL = URL(fileURLWithPath: jjPath)
+        initProcess.environment = ProcessInfo.processInfo.environment
         initProcess.arguments = ["git", "init"]
         initProcess.currentDirectoryPath = testRepoPath
         try initProcess.run()
@@ -42,6 +37,28 @@ final class TempestUITests: XCTestCase {
             throw XCTSkip("jj git init failed — skipping E2E tests")
         }
 
+        // Verify .jj directory was created
+        let jjDir = testRepoPath + "/.jj"
+        guard fm.fileExists(atPath: jjDir) else {
+            throw XCTSkip("jj git init succeeded but .jj directory not found at \(jjDir)")
+        }
+
+        // Pre-create config.json so the onboarding sheet doesn't appear.
+        let workspacesRoot = NSTemporaryDirectory() + "tempest-e2e-workspaces-\(runID)"
+        try fm.createDirectory(atPath: workspacesRoot, withIntermediateDirectories: true, attributes: nil)
+
+        let configJSON = """
+        {
+            "workspaceRoot": "\(workspacesRoot)",
+            "claudeArgs": []
+        }
+        """
+        try configJSON.write(toFile: testConfigDir + "/config.json", atomically: true, encoding: .utf8)
+
+        // Pre-create repos.json so the test repo appears in the sidebar immediately.
+        let reposJSON = "[\"\(testRepoPath!)\"]"
+        try reposJSON.write(toFile: testConfigDir + "/repos.json", atomically: true, encoding: .utf8)
+
         app = XCUIApplication()
         app.launchEnvironment["TEMPEST_CONFIG_DIR"] = testConfigDir
         app.launchEnvironment["TEMPEST_TEST_REPO"] = testRepoPath
@@ -49,9 +66,13 @@ final class TempestUITests: XCTestCase {
     }
 
     override func tearDownWithError() throws {
-        app.terminate()
-        try? FileManager.default.removeItem(atPath: testRepoPath)
-        try? FileManager.default.removeItem(atPath: testConfigDir)
+        if app != nil {
+            app.terminate()
+            // Wait for the app to actually exit before the next test launches a new instance
+            _ = app.wait(for: .notRunning, timeout: 10)
+        }
+        if testRepoPath != nil { try? FileManager.default.removeItem(atPath: testRepoPath) }
+        if testConfigDir != nil { try? FileManager.default.removeItem(atPath: testConfigDir) }
     }
 
     // MARK: - Basic UI verification
@@ -64,9 +85,12 @@ final class TempestUITests: XCTestCase {
 
     func testPreloadedRepoAppearsInSidebar() throws {
         let repoName = URL(fileURLWithPath: testRepoPath).lastPathComponent
-        let repoLabel = app.staticTexts[repoName].firstMatch
-        XCTAssertTrue(repoLabel.waitForExistence(timeout: 5),
-                      "Pre-loaded repo should appear in sidebar")
+        // Search broadly — section headers may not appear as staticTexts
+        let repoLabel = app.descendants(matching: .any).matching(NSPredicate(
+            format: "label CONTAINS %@", repoName
+        )).firstMatch
+        XCTAssertTrue(repoLabel.waitForExistence(timeout: 10),
+                      "Pre-loaded repo '\(repoName)' should appear in sidebar")
     }
 
     // MARK: - Create workspace flow
@@ -89,9 +113,8 @@ final class TempestUITests: XCTestCase {
         createButton.click()
 
         // Sheet should dismiss (no error shown)
-        let dismissed = NSPredicate(format: "exists == false")
-        expectation(for: dismissed, evaluatedWith: nameField, handler: nil)
-        waitForExpectations(timeout: 10, handler: nil)
+        let sheetDismissed = nameField.waitForNonExistence(timeout: 10)
+        XCTAssertTrue(sheetDismissed, "Sheet should dismiss after creating workspace")
 
         // Workspace should appear in sidebar
         let workspaceRow = app.staticTexts["test-feature"].firstMatch
@@ -102,12 +125,19 @@ final class TempestUITests: XCTestCase {
     func testNewWorkspaceSheetShowsNameField() throws {
         // Regression: clicking New Workspace must show the name field,
         // not an empty sheet.
+        // Wait for repos to load (button becomes enabled)
+        waitForReposToLoad()
+
         let newButton = app.buttons["new-workspace-button"].firstMatch
-        XCTAssertTrue(newButton.waitForExistence(timeout: 5))
-        newButton.click()
+        XCTAssertTrue(newButton.waitForExistence(timeout: 5),
+                      "New workspace button should exist")
+        XCTAssertTrue(newButton.isEnabled,
+                      "New workspace button should be enabled after repos load")
+        // Force-click at the button's coordinate to handle safeAreaInset buttons
+        newButton.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
 
         let nameField = app.textFields["workspace-name-field"].firstMatch
-        XCTAssertTrue(nameField.waitForExistence(timeout: 3),
+        XCTAssertTrue(nameField.waitForExistence(timeout: 5),
                       "New workspace sheet must contain the name field, not be empty")
 
         let createButton = app.buttons["create-workspace-button"].firstMatch
@@ -140,9 +170,66 @@ final class TempestUITests: XCTestCase {
                       "Resume button should be visible")
     }
 
+    // MARK: - Pane management
+
+    func testShellButtonAppearsInToolbar() throws {
+        createWorkspaceViaUI(name: "pane-test")
+
+        let workspaceRow = app.staticTexts["pane-test"].firstMatch
+        XCTAssertTrue(workspaceRow.waitForExistence(timeout: 10))
+        workspaceRow.click()
+
+        let shellButton = app.buttons["new-shell-button"].firstMatch
+        XCTAssertTrue(shellButton.waitForExistence(timeout: 5),
+                      "Shell button should be visible in workspace toolbar")
+    }
+
+    func testShellTabAndSplitPane() throws {
+        createWorkspaceViaUI(name: "split-test")
+
+        let workspaceRow = app.staticTexts["split-test"].firstMatch
+        XCTAssertTrue(workspaceRow.waitForExistence(timeout: 10))
+        workspaceRow.click()
+
+        // Click Shell to create a shell tab
+        let shellButton = app.buttons["new-shell-button"].firstMatch
+        XCTAssertTrue(shellButton.waitForExistence(timeout: 5))
+        shellButton.click()
+
+        // Pane view should appear
+        let paneView = app.descendants(matching: .any).matching(identifier: "pane-view").firstMatch
+        XCTAssertTrue(paneView.waitForExistence(timeout: 5),
+                      "Pane view should appear after creating a shell tab")
+
+        // Split button should now be visible
+        let splitButton = app.buttons["split-pane-button"].firstMatch
+        XCTAssertTrue(splitButton.waitForExistence(timeout: 5),
+                      "Split button should appear after a pane exists")
+        splitButton.click()
+
+        // Divider should appear between the two panes
+        let divider = app.descendants(matching: .any).matching(identifier: "pane-divider").firstMatch
+        XCTAssertTrue(divider.waitForExistence(timeout: 5),
+                      "Divider should appear between panes after splitting")
+    }
+
     // MARK: - Helpers
 
+    /// Wait for the test repo to appear in the sidebar, indicating repos have loaded.
+    private func waitForReposToLoad() {
+        let repoName = URL(fileURLWithPath: testRepoPath).lastPathComponent
+        let repoLabel = app.descendants(matching: .any).matching(NSPredicate(
+            format: "label CONTAINS %@", repoName
+        )).firstMatch
+        guard repoLabel.waitForExistence(timeout: 10) else {
+            XCTFail("Repo '\(repoName)' did not appear in sidebar within 10 seconds")
+            return
+        }
+    }
+
     private func createWorkspaceViaUI(name: String) {
+        waitForReposToLoad()
+
         let newButton = app.buttons["new-workspace-button"].firstMatch
         guard newButton.waitForExistence(timeout: 5) else {
             XCTFail("New workspace button not found")
@@ -165,8 +252,37 @@ final class TempestUITests: XCTestCase {
         }
         createButton.click()
 
-        let dismissed = NSPredicate(format: "exists == false")
-        let exp = expectation(for: dismissed, evaluatedWith: nameField, handler: nil)
-        wait(for: [exp], timeout: 10)
+        let sheetDismissed = nameField.waitForNonExistence(timeout: 10)
+        XCTAssertTrue(sheetDismissed, "Sheet should dismiss after creating workspace")
+    }
+
+    /// Search for a binary by name — checks inherited PATH, then well-known
+    /// Homebrew/system paths (UI test runner gets a sanitized environment).
+    private func findBinary(_ name: String) -> String? {
+        let fm = FileManager.default
+
+        // Check inherited PATH first
+        if let path = ProcessInfo.processInfo.environment["PATH"] {
+            for dir in path.split(separator: ":") {
+                let candidate = "\(dir)/\(name)"
+                if fm.isExecutableFile(atPath: candidate) {
+                    return candidate
+                }
+            }
+        }
+
+        // Fallback: well-known paths (Homebrew Apple Silicon, Homebrew Intel, system)
+        let fallbacks = [
+            "/opt/homebrew/bin/\(name)",
+            "/usr/local/bin/\(name)",
+            "/usr/bin/\(name)",
+        ]
+        for candidate in fallbacks {
+            if fm.isExecutableFile(atPath: candidate) {
+                return candidate
+            }
+        }
+
+        return nil
     }
 }

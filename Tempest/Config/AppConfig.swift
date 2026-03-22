@@ -27,7 +27,7 @@ struct AppConfig: Codable, Equatable {
         self.workspaceRoot = home.appendingPathComponent("tempest/workspaces").path
         self.jjPath = nil
         self.claudePath = nil
-        self.claudeArgs = []
+        self.claudeArgs = ["--dangerously-skip-permissions"]
     }
 
     // MARK: - Config file

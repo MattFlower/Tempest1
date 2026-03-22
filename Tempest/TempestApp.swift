@@ -2,12 +2,51 @@ import SwiftUI
 
 extension Notification.Name {
     static let newWorkspaceRequested = Notification.Name("newWorkspaceRequested")
+    static let splitPaneRequested = Notification.Name("splitPaneRequested")
+    static let newShellRequested = Notification.Name("newShellRequested")
+    static let newSessionRequested = Notification.Name("newSessionRequested")
+    static let focusNextPaneRequested = Notification.Name("focusNextPaneRequested")
+    static let focusPreviousPaneRequested = Notification.Name("focusPreviousPaneRequested")
+    static let toggleMaximizePaneRequested = Notification.Name("toggleMaximizePaneRequested")
+    static let resetPaneSizesRequested = Notification.Name("resetPaneSizesRequested")
+    static let closeTabRequested = Notification.Name("closeTabRequested")
+    static let resizePaneLeftRequested = Notification.Name("resizePaneLeftRequested")
+    static let resizePaneRightRequested = Notification.Name("resizePaneRightRequested")
+    static let focusPaneLeftRequested = Notification.Name("focusPaneLeftRequested")
+    static let focusPaneRightRequested = Notification.Name("focusPaneRightRequested")
 }
 
 /// Quit the app when the last window closes.
+/// Disable automatic key view loop so Tab/Shift+Tab reach the terminal.
 class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
-        true
+        // Don't auto-terminate during unit tests — the window is hidden but the host process must stay alive
+        let isUnitTesting = NSClassFromString("XCTestCase") != nil
+            && ProcessInfo.processInfo.environment["TEMPEST_TEST_REPO"] == nil
+        return !isUnitTesting
+    }
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        let isUnitTesting = NSClassFromString("XCTestCase") != nil
+            && ProcessInfo.processInfo.environment["TEMPEST_TEST_REPO"] == nil
+
+        for window in NSApp.windows {
+            // Disable the automatic key view loop on all windows.
+            // Without this, macOS intercepts Shift+Tab for focus navigation
+            // before the terminal view can see it.
+            window.autorecalculatesKeyViewLoop = false
+
+            // Hide windows during unit tests — they only need the host process
+            if isUnitTesting {
+                window.orderOut(nil)
+            }
+        }
+    }
+
+    func applicationDidBecomeActive(_ notification: Notification) {
+        for window in NSApp.windows {
+            window.autorecalculatesKeyViewLoop = false
+        }
     }
 }
 
@@ -17,9 +56,18 @@ struct TempestApp: App {
     @State private var manager = WorkspaceManager()
     @State private var showOnboarding = false
 
+    private static let isUnitTesting: Bool = {
+        NSClassFromString("XCTestCase") != nil
+            && ProcessInfo.processInfo.environment["TEMPEST_TEST_REPO"] == nil
+    }()
+
     var body: some Scene {
-        WindowGroup {
-            ContentView(manager: manager)
+        Window("Tempest", id: "main") {
+            if Self.isUnitTesting {
+                // Don't show UI when running unit tests — they only need the host process
+                Color.clear.frame(width: 0, height: 0)
+            } else {
+                ContentView(manager: manager)
                 .sheet(isPresented: $showOnboarding) {
                     OnboardingSheet(manager: manager) {
                         showOnboarding = false
@@ -36,6 +84,7 @@ struct TempestApp: App {
                     }
                     await manager.loadRepos()
                 }
+            }
         }
         .commands {
             CommandGroup(after: .newItem) {
@@ -48,6 +97,73 @@ struct TempestApp: App {
                     NotificationCenter.default.post(name: .newWorkspaceRequested, object: nil)
                 }
                 .keyboardShortcut("n", modifiers: [.command, .shift])
+            }
+
+            // Replace the default Close Window (⌘W) to close the active tab instead
+            CommandGroup(replacing: .saveItem) {
+                Button("Close Tab") {
+                    NotificationCenter.default.post(name: .closeTabRequested, object: nil)
+                }
+                .keyboardShortcut("w")
+            }
+
+            CommandGroup(after: .textEditing) {
+                Button("New Session Tab") {
+                    NotificationCenter.default.post(name: .newSessionRequested, object: nil)
+                }
+                .keyboardShortcut("t")
+
+                Button("New Shell Tab") {
+                    NotificationCenter.default.post(name: .newShellRequested, object: nil)
+                }
+                .keyboardShortcut(.return, modifiers: .command)
+
+                Button("Split Pane") {
+                    NotificationCenter.default.post(name: .splitPaneRequested, object: nil)
+                }
+                .keyboardShortcut("d")
+
+                Button("Focus Next Pane") {
+                    NotificationCenter.default.post(name: .focusNextPaneRequested, object: nil)
+                }
+                .keyboardShortcut("]")
+
+                Button("Focus Previous Pane") {
+                    NotificationCenter.default.post(name: .focusPreviousPaneRequested, object: nil)
+                }
+                .keyboardShortcut("[")
+
+                Button("Focus Pane Left") {
+                    NotificationCenter.default.post(name: .focusPaneLeftRequested, object: nil)
+                }
+                .keyboardShortcut(.leftArrow, modifiers: [.command, .option])
+
+                Button("Focus Pane Right") {
+                    NotificationCenter.default.post(name: .focusPaneRightRequested, object: nil)
+                }
+                .keyboardShortcut(.rightArrow, modifiers: [.command, .option])
+
+                Divider()
+
+                Button("Toggle Maximize Pane") {
+                    NotificationCenter.default.post(name: .toggleMaximizePaneRequested, object: nil)
+                }
+                .keyboardShortcut(.return, modifiers: [.command, .shift])
+
+                Button("Reset Pane Sizes") {
+                    NotificationCenter.default.post(name: .resetPaneSizesRequested, object: nil)
+                }
+                .keyboardShortcut("=", modifiers: [.command, .shift])
+
+                Button("Resize Pane Left") {
+                    NotificationCenter.default.post(name: .resizePaneLeftRequested, object: nil)
+                }
+                .keyboardShortcut(.leftArrow, modifiers: [.command, .control])
+
+                Button("Resize Pane Right") {
+                    NotificationCenter.default.post(name: .resizePaneRightRequested, object: nil)
+                }
+                .keyboardShortcut(.rightArrow, modifiers: [.command, .control])
             }
 
             CommandGroup(after: .sidebar) {

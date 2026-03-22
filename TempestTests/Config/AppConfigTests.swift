@@ -23,7 +23,7 @@ final class AppConfigTests: XCTestCase {
         )
         XCTAssertNil(config.jjPath)
         XCTAssertNil(config.claudePath)
-        XCTAssertEqual(config.claudeArgs, [])
+        XCTAssertEqual(config.claudeArgs, ["--dangerously-skip-permissions"])
     }
 
     func testSaveAndLoad() throws {
@@ -42,7 +42,7 @@ final class AppConfigTests: XCTestCase {
     func testLoadMissingFileReturnsDefault() throws {
         let missing = testConfigDir.appendingPathComponent("nonexistent.json")
         let config = try AppConfig.load(from: missing)
-        XCTAssertEqual(config.claudeArgs, [])
+        XCTAssertEqual(config.claudeArgs, ["--dangerously-skip-permissions"])
     }
 
     func testRepoListSaveAndLoad() throws {

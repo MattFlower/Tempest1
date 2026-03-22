@@ -25,6 +25,21 @@ final class SessionManager {
         return makeTerminalState(command: command, workingDirectory: workspacePath.path)
     }
 
+    /// Create a TerminalViewState for a general-purpose login shell.
+    /// Does NOT use makeTerminalState to avoid exec-wrapping.
+    func createShellSession(in workspacePath: URL) -> TerminalViewState {
+        return TerminalViewState(
+            configSource: .none,
+            theme: .default,
+            terminalConfiguration: TerminalConfiguration()
+                .fontFamily("MenloLGS Nerd Font Mono")
+                .fontSize(14)
+                .custom("command", "/bin/zsh -l")
+                .custom("working-directory", workspacePath.path)
+                .custom("term", "xterm-256color")
+        )
+    }
+
     // MARK: - Internal (testable)
 
     nonisolated func buildCommandString(claudePath: String, resume: Bool) -> String {
@@ -39,13 +54,18 @@ final class SessionManager {
     // MARK: - Private
 
     private func makeTerminalState(command: String, workingDirectory: String) -> TerminalViewState {
-        TerminalViewState(
+        // Wrap in a login interactive shell so .zshrc/.zprofile are sourced.
+        // Without this, launching from the Dock loses all environment customizations.
+        // Use exec to replace the shell process with claude (no extra process).
+        let wrappedCommand = "/bin/zsh -lic 'exec \(command)'"
+
+        return TerminalViewState(
             configSource: .none,
             theme: .default,
             terminalConfiguration: TerminalConfiguration()
                 .fontFamily("MenloLGS Nerd Font Mono")
                 .fontSize(14)
-                .custom("command", command)
+                .custom("command", wrappedCommand)
                 .custom("working-directory", workingDirectory)
                 .custom("term", "xterm-256color")
         )

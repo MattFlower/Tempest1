@@ -27,4 +27,11 @@ final class SessionManagerTests: XCTestCase {
         let cmd = sm.buildCommandString(claudePath: "/usr/local/bin/claude", resume: true)
         XCTAssertEqual(cmd, "/usr/local/bin/claude -c --dangerously-skip-permissions --verbose")
     }
+
+    func testCreateShellSessionReturnsState() {
+        let config = AppConfig()
+        let sm = SessionManager(config: config)
+        let state = sm.createShellSession(in: URL(fileURLWithPath: "/tmp/test"))
+        XCTAssertNotNil(state)
+    }
 }
