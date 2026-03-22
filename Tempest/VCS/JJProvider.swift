@@ -2,13 +2,16 @@ import Foundation
 
 final class JJProvider: VCSProvider, @unchecked Sendable {
     let repoPath: URL
+    let vcsType: VCSType = .jj
     private let pathResolver = PathResolver()
+    private let configuredJJPath: String?
 
-    init(repoPath: URL) {
+    init(repoPath: URL, configuredJJPath: String? = nil) {
         self.repoPath = repoPath
+        self.configuredJJPath = configuredJJPath
     }
 
-    func createWorkspace(name: String, at path: URL) async throws -> TempestWorkspace {
+    func createWorkspace(name: String, at path: URL, branch: String?) async throws -> TempestWorkspace {
         try await runJJ(
             args: ["workspace", "add", path.path, "--name", name],
             in: repoPath
@@ -52,7 +55,7 @@ final class JJProvider: VCSProvider, @unchecked Sendable {
     private func runJJ(args: [String], in directory: URL) async throws -> String {
         let jjPath: String
         do {
-            jjPath = try pathResolver.resolve(binary: "jj", configuredPath: nil)
+            jjPath = try pathResolver.resolve(binary: "jj", configuredPath: configuredJJPath)
         } catch {
             throw TempestError.jjNotFound
         }

@@ -3,6 +3,7 @@ import Foundation
 struct AppConfig: Codable, Equatable {
     var workspaceRoot: String
     var jjPath: String?
+    var gitPath: String?
     var claudePath: String?
     var claudeArgs: [String]
 
@@ -26,6 +27,7 @@ struct AppConfig: Codable, Equatable {
         let home = FileManager.default.homeDirectoryForCurrentUser
         self.workspaceRoot = home.appendingPathComponent("tempest/workspaces").path
         self.jjPath = nil
+        self.gitPath = nil
         self.claudePath = nil
         self.claudeArgs = ["--dangerously-skip-permissions"]
     }

@@ -47,7 +47,7 @@ final class JJProviderTests: XCTestCase {
         let provider = JJProvider(repoPath: testRepoDir)
         let wsPath = testWorkspaceRoot.appendingPathComponent("test-feature")
 
-        let workspace = try await provider.createWorkspace(name: "test-feature", at: wsPath)
+        let workspace = try await provider.createWorkspace(name: "test-feature", at: wsPath, branch: nil)
 
         XCTAssertEqual(workspace.name, "test-feature")
         XCTAssertTrue(FileManager.default.fileExists(atPath: wsPath.path))
@@ -57,7 +57,7 @@ final class JJProviderTests: XCTestCase {
         let provider = JJProvider(repoPath: testRepoDir)
         let wsPath = testWorkspaceRoot.appendingPathComponent("list-test")
 
-        _ = try await provider.createWorkspace(name: "list-test", at: wsPath)
+        _ = try await provider.createWorkspace(name: "list-test", at: wsPath, branch: nil)
         let names = try await provider.listWorkspaceNames()
 
         XCTAssertTrue(names.count >= 2)
@@ -68,7 +68,7 @@ final class JJProviderTests: XCTestCase {
         let provider = JJProvider(repoPath: testRepoDir)
         let wsPath = testWorkspaceRoot.appendingPathComponent("to-archive")
 
-        let workspace = try await provider.createWorkspace(name: "to-archive", at: wsPath)
+        let workspace = try await provider.createWorkspace(name: "to-archive", at: wsPath, branch: nil)
         try await provider.archiveWorkspace(workspace)
 
         XCTAssertFalse(FileManager.default.fileExists(atPath: wsPath.path))
