@@ -11,8 +11,27 @@ final class WorkspaceManager {
     private var providers: [URL: VCSProvider] = [:]
     var config: AppConfig
 
+    /// Per-workspace pane tree, keyed by workspace path string.
+    /// Updated by WorkspaceDetailView when pane structure changes.
+    var paneStates: [String: PaneNode] = [:]
+
+    /// Saved state loaded at startup, consumed by WorkspaceDetailViews on appear.
+    var savedSessionState: SessionState?
+
     init(config: AppConfig = AppConfig()) {
         self.config = config
+    }
+
+    // MARK: - Session State Restore
+
+    /// Load and apply saved session state.
+    func loadSessionState(from stateManager: SessionStateManager) {
+        savedSessionState = stateManager.load()
+        if let savedPath = savedSessionState?.selectedWorkspacePath {
+            if let ws = workspaces.first(where: { $0.path.path == savedPath }) {
+                selectedWorkspaceID = ws.id
+            }
+        }
     }
 
     // MARK: - Repo Management

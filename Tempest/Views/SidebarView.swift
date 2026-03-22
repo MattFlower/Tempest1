@@ -41,6 +41,14 @@ struct SidebarView: View {
         .listStyle(.sidebar)
         .navigationTitle("Tempest")
         .accessibilityIdentifier("sidebar")
+        .alert("Error", isPresented: Binding(
+            get: { manager.errorMessage != nil },
+            set: { if !$0 { manager.errorMessage = nil } }
+        )) {
+            Button("OK") { manager.errorMessage = nil }
+        } message: {
+            Text(manager.errorMessage ?? "")
+        }
         .safeAreaInset(edge: .bottom) {
             HStack {
                 Button {

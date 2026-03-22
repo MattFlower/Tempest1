@@ -8,6 +8,9 @@ test:
     xcodegen generate
     xcodebuild test -scheme Tempest -destination 'platform=macOS'
 
+run:
+    build/Build/Products/Release/Tempest.app/Contents/MacOS/Tempest
+
 # Run unit tests only (no app launch)
 test-unit:
     xcodegen generate

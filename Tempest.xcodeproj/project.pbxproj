@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		110689B369EDCF29CB000536 /* NewWorkspaceSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = F80D73F0485BE0C1B7217E5D /* NewWorkspaceSheet.swift */; };
 		1B4DB7A324118FFEF5DE187B /* OnboardingSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01A3363D86FC806273543B10 /* OnboardingSheet.swift */; };
+		2438AB09D57BC2945DBBBF35 /* SessionStateManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D9D5FE7ADFDA9B1C04EDA56 /* SessionStateManagerTests.swift */; };
 		248421421179549A798B52E1 /* SidebarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14AB5F1205B75DB0409150B2 /* SidebarView.swift */; };
 		4243D67AC8DC362A636D509C /* WorkspaceStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA95AD83A0F40463026E5BEC /* WorkspaceStatus.swift */; };
 		52F56DD1F2124EBB7642CB58 /* TempestError.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6D459445EB5F9F9A42985CC /* TempestError.swift */; };
@@ -18,6 +19,7 @@
 		5F9709054D76C14AF17D51AB /* ModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96A0B38CBD8507BB513F297D /* ModelTests.swift */; };
 		6622326D3144641EEEDBDF75 /* Session.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FDA4CAFCF9189A066C59156 /* Session.swift */; };
 		6D5CD64053332DE11B45AEF4 /* TempestUITestsLaunchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 526BE32FD6BCF17458C1DA4E /* TempestUITestsLaunchTests.swift */; };
+		71407E091F328F5937A6EB68 /* SessionStateManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = F08E82AB9D4644A9D9C0B9D1 /* SessionStateManager.swift */; };
 		797E7BA7420BC44DD5BBB78E /* PaneTreeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C28F9A1198AE7EF5345F23E /* PaneTreeView.swift */; };
 		7B9D1D44851876875102E67B /* ErrorBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9C717B7722A7D75446E0696 /* ErrorBanner.swift */; };
 		820825CC4AD0F598DEF0463A /* VCSProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3D06F32D48F625FFDCB9908 /* VCSProvider.swift */; };
@@ -82,6 +84,7 @@
 		49DAF60622CBF16CD153E3F7 /* SessionManagerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionManagerTests.swift; sourceTree = "<group>"; };
 		526BE32FD6BCF17458C1DA4E /* TempestUITestsLaunchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TempestUITestsLaunchTests.swift; sourceTree = "<group>"; };
 		5CAEC3BFA46117368F36A9D9 /* WorkspaceManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkspaceManager.swift; sourceTree = "<group>"; };
+		5D9D5FE7ADFDA9B1C04EDA56 /* SessionStateManagerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionStateManagerTests.swift; sourceTree = "<group>"; };
 		69A2F47387ED6E2D6E763017 /* PaneNodeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaneNodeTests.swift; sourceTree = "<group>"; };
 		6EB84A15632AE5B78568ACA7 /* SessionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionManager.swift; sourceTree = "<group>"; };
 		882D3C75060C82EC284F0787 /* JJProviderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JJProviderTests.swift; sourceTree = "<group>"; };
@@ -98,6 +101,7 @@
 		E1ACB97FE5C4590569D6BDD3 /* AppConfigTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppConfigTests.swift; sourceTree = "<group>"; };
 		E34C91CB9C6D2B7EEC6C2311 /* PathResolverTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PathResolverTests.swift; sourceTree = "<group>"; };
 		E3D06F32D48F625FFDCB9908 /* VCSProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VCSProvider.swift; sourceTree = "<group>"; };
+		F08E82AB9D4644A9D9C0B9D1 /* SessionStateManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionStateManager.swift; sourceTree = "<group>"; };
 		F80D73F0485BE0C1B7217E5D /* NewWorkspaceSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewWorkspaceSheet.swift; sourceTree = "<group>"; };
 		F9C717B7722A7D75446E0696 /* ErrorBanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ErrorBanner.swift; sourceTree = "<group>"; };
 		FA95AD83A0F40463026E5BEC /* WorkspaceStatus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkspaceStatus.swift; sourceTree = "<group>"; };
@@ -178,6 +182,7 @@
 			isa = PBXGroup;
 			children = (
 				6EB84A15632AE5B78568ACA7 /* SessionManager.swift */,
+				F08E82AB9D4644A9D9C0B9D1 /* SessionStateManager.swift */,
 			);
 			path = Session;
 			sourceTree = "<group>";
@@ -252,6 +257,7 @@
 			isa = PBXGroup;
 			children = (
 				49DAF60622CBF16CD153E3F7 /* SessionManagerTests.swift */,
+				5D9D5FE7ADFDA9B1C04EDA56 /* SessionStateManagerTests.swift */,
 			);
 			path = Session;
 			sourceTree = "<group>";
@@ -419,6 +425,7 @@
 				5D3FAD9B57F8B92C7EB8D95A /* PathResolver.swift in Sources */,
 				6622326D3144641EEEDBDF75 /* Session.swift in Sources */,
 				A0FC1625A9BF8B9127259D69 /* SessionManager.swift in Sources */,
+				71407E091F328F5937A6EB68 /* SessionStateManager.swift in Sources */,
 				248421421179549A798B52E1 /* SidebarView.swift in Sources */,
 				E27CE81D1E77F4B036DB9141 /* SourceRepo.swift in Sources */,
 				E5C0CB4B8D19A7971D3DAC76 /* TempestApp.swift in Sources */,
@@ -443,6 +450,7 @@
 				E22484D098865661BE4134EE /* PaneNodeTests.swift in Sources */,
 				D6EDFDCE967FA490D0076C7D /* PathResolverTests.swift in Sources */,
 				88161825AE9E0ED7DE9AB0FB /* SessionManagerTests.swift in Sources */,
+				2438AB09D57BC2945DBBBF35 /* SessionStateManagerTests.swift in Sources */,
 				BC173FE5FEE47BD35D5C0270 /* VCSDetectorTests.swift in Sources */,
 				57D6E62BB2B790598F548E36 /* WorkspaceManagerTests.swift in Sources */,
 			);

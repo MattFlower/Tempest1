@@ -54,6 +54,7 @@ struct WorkspaceDetailView: View {
                     onCloseTab: { paneID, tabID in closeTab(tabID, inPane: paneID) },
                     onAddShell: { paneID in addShellTabToPane(paneID) },
                     onFocusPane: { paneID in focusedPaneID = paneID },
+                    onStartNewSession: { paneID in replaceDeadTabWithNewSession(inPane: paneID) },
                     onDividerDrag: { index, delta in handleDividerDrag(index: index, delta: delta) },
                     onDividerDragEnd: { resetDividerDrag() }
                 )
@@ -73,6 +74,7 @@ struct WorkspaceDetailView: View {
         }
         .onAppear {
             sessionManager = SessionManager(config: manager.config)
+            restoreSavedState()
         }
         .onReceive(NotificationCenter.default.publisher(for: .splitPaneRequested)) { _ in
             splitFocusedPane()
@@ -112,6 +114,17 @@ struct WorkspaceDetailView: View {
         }
     }
 
+    // MARK: - Pane State Sync
+
+    private func syncPaneStateToManager() {
+        let key = workspace.path.path
+        if let node = rootNode {
+            manager.paneStates[key] = node
+        } else {
+            manager.paneStates.removeValue(forKey: key)
+        }
+    }
+
     // MARK: - Tab Actions
 
     private func addClaudeTab(resume: Bool) {
@@ -132,6 +145,7 @@ struct WorkspaceDetailView: View {
 
             addTabToFocusedPane(tab)
             updateWorkspaceStatus()
+            syncPaneStateToManager()
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -149,6 +163,7 @@ struct WorkspaceDetailView: View {
         }
 
         addTabToFocusedPane(tab)
+        syncPaneStateToManager()
     }
 
     private func addShellTabToPane(_ paneID: UUID) {
@@ -167,6 +182,25 @@ struct WorkspaceDetailView: View {
             pane.selectedTabID = tab.id
         }
         focusedPaneID = paneID
+        syncPaneStateToManager()
+    }
+
+    private func replaceDeadTabWithNewSession(inPane paneID: UUID) {
+        guard let node = rootNode,
+              let pane = node.findPane(id: paneID) else { return }
+
+        // Find the dead tab (failed resume)
+        guard let deadTab = pane.tabs.first(where: { !$0.isAlive && $0.terminalState == nil }) else { return }
+
+        // Remove dead tab
+        rootNode = rootNode?.updatingPane(id: paneID) { p in
+            p.tabs.removeAll { $0.id == deadTab.id }
+        }
+
+        // Focus this pane and add a new Claude session
+        focusedPaneID = paneID
+        addClaudeTab(resume: false)
+        syncPaneStateToManager()
     }
 
     private func addTabToFocusedPane(_ tab: PaneTab) {
@@ -180,6 +214,7 @@ struct WorkspaceDetailView: View {
             rootNode = .leaf(pane)
             focusedPaneID = pane.id
         }
+        syncPaneStateToManager()
     }
 
     private func selectTab(_ tabID: UUID, inPane paneID: UUID) {
@@ -211,6 +246,7 @@ struct WorkspaceDetailView: View {
             }
         }
         updateWorkspaceStatus()
+        syncPaneStateToManager()
     }
 
     private func markTabExited(_ tabID: UUID) {
@@ -260,6 +296,7 @@ struct WorkspaceDetailView: View {
             rootNode = .leaf(newPane)
         }
         focusedPaneID = newPane.id
+        syncPaneStateToManager()
     }
 
     // MARK: - Focus Navigation
@@ -317,6 +354,7 @@ struct WorkspaceDetailView: View {
         ratios[index] = newLeft
         ratios[index + 1] = newRight
         rootNode = .split(id: id, children: children, ratios: ratios)
+        syncPaneStateToManager()
     }
 
     private func resetDividerDrag() {
@@ -328,6 +366,7 @@ struct WorkspaceDetailView: View {
         let count = CGFloat(children.count)
         let ratios = Array(repeating: 1.0 / count, count: children.count)
         rootNode = .split(id: id, children: children, ratios: ratios)
+        syncPaneStateToManager()
     }
 
     private func resizeFocused(direction: CGFloat) {
@@ -352,6 +391,131 @@ struct WorkspaceDetailView: View {
         ratios[idx] = newFocused
         ratios[neighborIdx] = newNeighbor
         rootNode = .split(id: id, children: children, ratios: ratios)
+        syncPaneStateToManager()
+    }
+
+    // MARK: - Session Restore
+
+    private func restoreSavedState() {
+        let pathKey = workspace.path.path
+        guard let savedState = manager.savedSessionState,
+              let workspaceState = savedState.workspaces[pathKey] else { return }
+
+        // Consume this workspace's saved state so it's not restored again
+        manager.savedSessionState?.workspaces.removeValue(forKey: pathKey)
+
+        guard let sm = sessionManager else { return }
+
+        rootNode = restoreNode(workspaceState.paneTree, sessionManager: sm)
+        focusedPaneID = rootNode?.allPanes.first?.id
+        syncPaneStateToManager()
+        updateWorkspaceStatus()
+    }
+
+    private func restoreNode(_ state: PaneNodeState, sessionManager sm: SessionManager) -> PaneNode? {
+        switch state {
+        case .leaf(let paneState):
+            var tabs: [PaneTab] = []
+            for tabState in paneState.tabs {
+                if let tab = restoreTab(tabState, sessionManager: sm) {
+                    tabs.append(tab)
+                }
+            }
+            guard !tabs.isEmpty else { return nil }
+            let selectedID: UUID?
+            if paneState.selectedTabIndex >= 0, paneState.selectedTabIndex < tabs.count {
+                selectedID = tabs[paneState.selectedTabIndex].id
+            } else {
+                selectedID = tabs.first?.id
+            }
+            return .leaf(Pane(tabs: tabs, selectedTabID: selectedID))
+
+        case .split(let children, let ratios):
+            let restoredChildren = children.compactMap { restoreNode($0, sessionManager: sm) }
+            guard !restoredChildren.isEmpty else { return nil }
+            if restoredChildren.count == 1 { return restoredChildren[0] }
+            let adjustedRatios: [CGFloat]
+            if restoredChildren.count == children.count {
+                adjustedRatios = ratios
+            } else {
+                let r = 1.0 / CGFloat(restoredChildren.count)
+                adjustedRatios = Array(repeating: r, count: restoredChildren.count)
+            }
+            return .split(id: UUID(), children: restoredChildren, ratios: adjustedRatios)
+        }
+    }
+
+    private func restoreTab(_ state: PaneTabState, sessionManager sm: SessionManager) -> PaneTab? {
+        switch state.kind {
+        case .claude:
+            return restoreClaudeTab(state, sessionManager: sm)
+        case .shell:
+            return restoreShellTab(state, sessionManager: sm)
+        }
+    }
+
+    private func restoreClaudeTab(_ state: PaneTabState, sessionManager sm: SessionManager) -> PaneTab? {
+        do {
+            let termState: TerminalViewState
+            if let sessionID = state.sessionID {
+                termState = try sm.createResumeSessionByID(sessionID, in: workspace.path)
+            } else {
+                termState = try sm.createResumeSession(in: workspace.path)
+            }
+            claudeCounter += 1
+            let tab = PaneTab(terminalState: termState, kind: .claude, label: state.label)
+            termState.onClose = { [tabID = tab.id] _ in
+                replaceFailedResumeTab(tabID)
+            }
+            return tab
+        } catch {
+            // Resume failed — create a placeholder dead tab
+            claudeCounter += 1
+            return PaneTab(terminalState: nil, kind: .claude, label: "\(state.label) (failed to resume)", isAlive: false)
+        }
+    }
+
+    /// When a restored Claude session exits immediately (e.g. empty session),
+    /// replace it with a fresh session instead of closing the tab.
+    private func replaceFailedResumeTab(_ tabID: UUID) {
+        guard let sm = sessionManager, let node = rootNode else {
+            markTabExited(tabID)
+            return
+        }
+        // Find which pane contains this tab
+        for pane in node.allPanes {
+            if let tab = pane.tabs.first(where: { $0.id == tabID }) {
+                // Replace with a fresh Claude session in the same pane
+                do {
+                    let newTermState = try sm.createNewSession(in: workspace.path)
+                    let newTab = PaneTab(terminalState: newTermState, kind: .claude, label: tab.label)
+                    newTermState.onClose = { [newTabID = newTab.id] _ in
+                        markTabExited(newTabID)
+                    }
+                    rootNode = rootNode?.updatingPane(id: pane.id) { p in
+                        if let idx = p.tabs.firstIndex(where: { $0.id == tabID }) {
+                            p.tabs[idx] = newTab
+                            p.selectedTabID = newTab.id
+                        }
+                    }
+                    syncPaneStateToManager()
+                } catch {
+                    markTabExited(tabID)
+                }
+                return
+            }
+        }
+        markTabExited(tabID)
+    }
+
+    private func restoreShellTab(_ state: PaneTabState, sessionManager sm: SessionManager) -> PaneTab? {
+        shellCounter += 1
+        let termState = sm.createShellSession(in: workspace.path)
+        let tab = PaneTab(terminalState: termState, kind: .shell, label: state.label)
+        termState.onClose = { [tabID = tab.id] _ in
+            markTabExited(tabID)
+        }
+        return tab
     }
 
     // MARK: - Status & Archive

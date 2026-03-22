@@ -50,15 +50,35 @@ struct PaneView: View {
     let onCloseTab: (UUID) -> Void
     let onAddShell: () -> Void
     let onFocus: () -> Void
+    let onStartNewSession: (() -> Void)?
 
     var body: some View {
         VStack(spacing: 0) {
             paneTabBar
 
-            if let tab = pane.selectedTab, let state = tab.terminalState {
-                TerminalFocusWrapper(terminalState: state, shouldFocus: isFocused)
+            if let tab = pane.selectedTab {
+                if let state = tab.terminalState {
+                    TerminalFocusWrapper(terminalState: state, shouldFocus: isFocused)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .id(tab.id)
+                } else if !tab.isAlive {
+                    // Resume failed placeholder
+                    VStack(spacing: 12) {
+                        Image(systemName: "exclamationmark.triangle")
+                            .font(.largeTitle)
+                            .foregroundStyle(.secondary)
+                        Text("Session could not be resumed")
+                            .font(.headline)
+                        Button("Start New Session") {
+                            onStartNewSession?()
+                        }
+                        .buttonStyle(.borderedProminent)
+                    }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .id(tab.id)
+                } else {
+                    ProgressView()
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
             } else {
                 ContentUnavailableView(
                     "No Tabs",

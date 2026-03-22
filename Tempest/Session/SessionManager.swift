@@ -17,6 +17,13 @@ final class SessionManager {
         return makeTerminalState(command: command, workingDirectory: workspacePath.path)
     }
 
+    /// Create a TerminalViewState configured to resume a specific Claude Code session by ID.
+    func createResumeSessionByID(_ sessionID: String, in workspacePath: URL) throws -> TerminalViewState {
+        let claudePath = try pathResolver.resolve(binary: "claude", configuredPath: config.claudePath)
+        let command = buildCommandString(claudePath: claudePath, resumeSessionID: sessionID)
+        return makeTerminalState(command: command, workingDirectory: workspacePath.path)
+    }
+
     /// Create a TerminalViewState configured to resume the last Claude Code session.
     func createResumeSession(in workspacePath: URL) throws -> TerminalViewState {
         let claudePath = try pathResolver.resolve(binary: "claude", configuredPath: config.claudePath)
@@ -47,6 +54,14 @@ final class SessionManager {
         if resume {
             parts.append("-c")
         }
+        parts.append(contentsOf: config.claudeArgs)
+        return parts.joined(separator: " ")
+    }
+
+    nonisolated func buildCommandString(claudePath: String, resumeSessionID: String) -> String {
+        var parts = [claudePath]
+        parts.append("--resume")
+        parts.append(resumeSessionID)
         parts.append(contentsOf: config.claudeArgs)
         return parts.joined(separator: " ")
     }

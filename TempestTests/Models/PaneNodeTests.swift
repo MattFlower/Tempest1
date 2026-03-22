@@ -403,6 +403,19 @@ final class PaneNodeTests: XCTestCase {
         XCTAssertNil(pane.selectedTab)
     }
 
+    // MARK: - PaneTab processID
+
+    func testPaneTabDefaultProcessIDIsNil() {
+        let tab = makeTab(kind: .shell, label: "zsh")
+        XCTAssertNil(tab.processID)
+    }
+
+    func testPaneTabWithProcessID() {
+        var tab = makeTab(kind: .claude, label: "Claude")
+        tab.processID = 12345
+        XCTAssertEqual(tab.processID, 12345)
+    }
+
     // MARK: - PaneNode Identity
 
     func testLeafIDMatchesPaneID() {

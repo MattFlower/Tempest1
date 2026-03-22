@@ -19,11 +19,17 @@ extension Notification.Name {
 /// Quit the app when the last window closes.
 /// Disable automatic key view loop so Tab/Shift+Tab reach the terminal.
 class AppDelegate: NSObject, NSApplicationDelegate {
+    var sessionStateManager: SessionStateManager?
+
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         // Don't auto-terminate during unit tests — the window is hidden but the host process must stay alive
         let isUnitTesting = NSClassFromString("XCTestCase") != nil
             && ProcessInfo.processInfo.environment["TEMPEST_TEST_REPO"] == nil
         return !isUnitTesting
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        sessionStateManager?.saveCurrentState()
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -35,6 +41,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             // Without this, macOS intercepts Shift+Tab for focus navigation
             // before the terminal view can see it.
             window.autorecalculatesKeyViewLoop = false
+            window.setFrameAutosaveName("TempestMainWindow")
 
             // Hide windows during unit tests — they only need the host process
             if isUnitTesting {
@@ -54,6 +61,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 struct TempestApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     @State private var manager = WorkspaceManager()
+    @State private var sessionStateManager = SessionStateManager()
     @State private var showOnboarding = false
 
     private static let isUnitTesting: Bool = {
@@ -83,6 +91,35 @@ struct TempestApp: App {
                         await manager.addRepoIfExists(atPath: testRepo)
                     }
                     await manager.loadRepos()
+                    manager.loadSessionState(from: sessionStateManager)
+
+                    sessionStateManager.stateProvider = { [manager] in
+                        var workspaceStates: [String: WorkspacePaneState] = [:]
+                        for (path, node) in manager.paneStates {
+                            let snapshot = SessionStateManager.snapshot(node: node, workspacePath: path)
+                            workspaceStates[path] = WorkspacePaneState(workspacePath: path, paneTree: snapshot)
+                        }
+                        let selectedPath = manager.selectedWorkspace?.path.path
+                        return SessionState(
+                            version: 1,
+                            savedAt: Date(),
+                            selectedWorkspacePath: selectedPath,
+                            workspaces: workspaceStates
+                        )
+                    }
+                    sessionStateManager.startAutoSave()
+
+                    // Save on system sleep
+                    NSWorkspace.shared.notificationCenter.addObserver(
+                        forName: NSWorkspace.willSleepNotification,
+                        object: nil,
+                        queue: .main
+                    ) { _ in
+                        sessionStateManager.saveCurrentState()
+                    }
+
+                    // Connect to AppDelegate for save-on-quit
+                    appDelegate.sessionStateManager = sessionStateManager
                 }
             }
         }

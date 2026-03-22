@@ -38,7 +38,7 @@ struct AppConfig: Codable, Equatable {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         let data = try encoder.encode(self)
-        try data.write(to: url)
+        try data.write(to: url, options: .atomic)
     }
 
     static func load(from url: URL) throws -> AppConfig {
@@ -57,7 +57,7 @@ struct AppConfig: Codable, Equatable {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted]
         let data = try encoder.encode(paths)
-        try data.write(to: url)
+        try data.write(to: url, options: .atomic)
     }
 
     static func loadRepoPaths(from url: URL) throws -> [String] {

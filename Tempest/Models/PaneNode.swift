@@ -12,13 +12,15 @@ struct PaneTab: Identifiable {
     let kind: PaneTabKind
     let label: String
     var isAlive: Bool
+    var processID: pid_t?
 
-    init(id: UUID = UUID(), terminalState: TerminalViewState? = nil, kind: PaneTabKind, label: String, isAlive: Bool = true) {
+    init(id: UUID = UUID(), terminalState: TerminalViewState? = nil, kind: PaneTabKind, label: String, isAlive: Bool = true, processID: pid_t? = nil) {
         self.id = id
         self.terminalState = terminalState
         self.kind = kind
         self.label = label
         self.isAlive = isAlive
+        self.processID = processID
     }
 }
 

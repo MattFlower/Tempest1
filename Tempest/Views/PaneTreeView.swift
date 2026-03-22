@@ -10,6 +10,7 @@ struct PaneTreeView: View {
     let onCloseTab: (UUID, UUID) -> Void
     let onAddShell: (UUID) -> Void
     let onFocusPane: (UUID) -> Void
+    let onStartNewSession: (UUID) -> Void
     let onDividerDrag: (Int, CGFloat) -> Void
     let onDividerDragEnd: () -> Void
 
@@ -26,7 +27,8 @@ struct PaneTreeView: View {
                     onSelectTab: { tabID in onSelectTab(pane.id, tabID) },
                     onCloseTab: { tabID in onCloseTab(pane.id, tabID) },
                     onAddShell: { onAddShell(pane.id) },
-                    onFocus: { onFocusPane(pane.id) }
+                    onFocus: { onFocusPane(pane.id) },
+                    onStartNewSession: { onStartNewSession(pane.id) }
                 )
             }
 
@@ -42,6 +44,7 @@ struct PaneTreeView: View {
                         onCloseTab: onCloseTab,
                         onAddShell: onAddShell,
                         onFocusPane: onFocusPane,
+                        onStartNewSession: onStartNewSession,
                         onDividerDrag: onDividerDrag,
                         onDividerDragEnd: onDividerDragEnd
                     )
@@ -59,6 +62,7 @@ struct PaneTreeView: View {
                                 onCloseTab: onCloseTab,
                                 onAddShell: onAddShell,
                                 onFocusPane: onFocusPane,
+                                onStartNewSession: onStartNewSession,
                                 onDividerDrag: onDividerDrag,
                                 onDividerDragEnd: onDividerDragEnd
                             )
