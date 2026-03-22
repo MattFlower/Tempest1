@@ -23,6 +23,15 @@ final class VCSDetectorTests: XCTestCase {
         XCTAssertTrue(provider is JJProvider)
     }
 
+    func testDetectsGit() throws {
+        try FileManager.default.createDirectory(
+            at: testDir.appendingPathComponent(".git"),
+            withIntermediateDirectories: true
+        )
+        let provider = try VCSDetector.detect(for: testDir)
+        XCTAssertTrue(provider is GitProvider)
+    }
+
     func testDetectsNothing() {
         XCTAssertThrowsError(try VCSDetector.detect(for: testDir)) { error in
             XCTAssertTrue(error is TempestError)
