@@ -37,7 +37,7 @@ final class WorkspaceManager {
     // MARK: - Repo Management
 
     func addRepo(at path: URL) async throws {
-        let provider = try VCSDetector.detect(for: path)
+        let provider = try VCSDetector.detect(for: path, config: self.config)
         let repo = SourceRepo(path: path)
         repos.append(repo)
         providers[path] = provider
@@ -62,18 +62,18 @@ final class WorkspaceManager {
 
     // MARK: - Workspace Management
 
-    func createWorkspace(name: String, for repo: SourceRepo) async throws {
+    func createWorkspace(name: String, for repo: SourceRepo, branch: String? = nil) async throws {
         guard let provider = providers[repo.path] else { return }
 
         let wsRoot = URL(fileURLWithPath: config.workspaceRoot)
             .appendingPathComponent(repo.slug)
             .appendingPathComponent(name)
 
-        // Ensure the parent directory exists — jj won't create it
+        // Ensure the parent directory exists
         let parentDir = wsRoot.deletingLastPathComponent()
         try FileManager.default.createDirectory(at: parentDir, withIntermediateDirectories: true)
 
-        let workspace = try await provider.createWorkspace(name: name, at: wsRoot)
+        let workspace = try await provider.createWorkspace(name: name, at: wsRoot, branch: branch)
         workspaces.append(workspace)
     }
 
@@ -116,6 +116,10 @@ final class WorkspaceManager {
     var selectedWorkspace: TempestWorkspace? {
         guard let id = selectedWorkspaceID else { return nil }
         return workspaces.first { $0.id == id }
+    }
+
+    func vcsType(for repo: SourceRepo) -> VCSType? {
+        providers[repo.path]?.vcsType
     }
 
     // MARK: - Persistence
