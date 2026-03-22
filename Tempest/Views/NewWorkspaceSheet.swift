@@ -6,8 +6,15 @@ struct NewWorkspaceSheet: View {
     let onDismiss: () -> Void
 
     @State private var workspaceName = ""
+    @State private var branchName = ""
+    @State private var branchManuallyEdited = false
+    @State private var isUpdatingBranchFromWorkspace = false
     @State private var isCreating = false
     @State private var errorMessage: String?
+
+    private var isGitRepo: Bool {
+        manager.vcsType(for: repo) == .git
+    }
 
     var body: some View {
         VStack(spacing: 16) {
@@ -21,6 +28,26 @@ struct NewWorkspaceSheet: View {
                 .textFieldStyle(.roundedBorder)
                 .accessibilityIdentifier("workspace-name-field")
                 .onSubmit { createWorkspace() }
+                .onChange(of: workspaceName) { _, newValue in
+                    if !branchManuallyEdited {
+                        isUpdatingBranchFromWorkspace = true
+                        branchName = newValue
+                        isUpdatingBranchFromWorkspace = false
+                    }
+                }
+
+            if isGitRepo {
+                TextField("Branch name", text: $branchName)
+                    .textFieldStyle(.roundedBorder)
+                    .accessibilityIdentifier("branch-name-field")
+                    .onChange(of: branchName) { _, _ in
+                        // Only mark as manually edited if this change
+                        // was NOT triggered by workspace name auto-sync
+                        if !isUpdatingBranchFromWorkspace {
+                            branchManuallyEdited = true
+                        }
+                    }
+            }
 
             if let error = errorMessage {
                 Text(error)
@@ -34,7 +61,7 @@ struct NewWorkspaceSheet: View {
 
                 Button("Create") { createWorkspace() }
                     .keyboardShortcut(.defaultAction)
-                    .disabled(!isValidName || isCreating)
+                    .disabled(!isValidName || (isGitRepo && !isValidBranch) || isCreating)
                     .accessibilityIdentifier("create-workspace-button")
             }
         }
@@ -49,9 +76,22 @@ struct NewWorkspaceSheet: View {
             && !manager.workspaces(for: repo).contains { $0.name == workspaceName }
     }
 
+    private var isValidBranch: Bool {
+        guard !branchName.isEmpty else { return false }
+        if branchName.contains("..") { return false }
+        if branchName.hasPrefix(".") { return false }
+        let invalidBranch = CharacterSet(charactersIn: ":\\~ ")
+            .union(.controlCharacters)
+        return branchName.rangeOfCharacter(from: invalidBranch) == nil
+    }
+
     private func createWorkspace() {
         guard isValidName else {
             errorMessage = workspaceName.isEmpty ? nil : "Invalid name or name already in use."
+            return
+        }
+        if isGitRepo && !isValidBranch {
+            errorMessage = "Invalid branch name."
             return
         }
         isCreating = true
@@ -59,7 +99,11 @@ struct NewWorkspaceSheet: View {
 
         Task {
             do {
-                try await manager.createWorkspace(name: workspaceName, for: repo)
+                try await manager.createWorkspace(
+                    name: workspaceName,
+                    for: repo,
+                    branch: isGitRepo ? branchName : nil
+                )
                 onDismiss()
             } catch {
                 errorMessage = error.localizedDescription
