@@ -14,70 +14,75 @@ struct PaneTreeView: View {
     let onDividerDrag: (Int, CGFloat) -> Void
     let onDividerDragEnd: () -> Void
 
-    var body: some View {
+    /// Normalize leaf/split into a uniform children array so the view
+    /// hierarchy is always GeometryReader → HStack → ForEach, preventing
+    /// SwiftUI from destroying terminal views at the 1↔2 pane boundary.
+    private var children: [PaneNode] {
         switch node {
-        case .leaf(let pane):
-            if isMaximized && maximizedPaneID != pane.id {
-                EmptyView()
-            } else {
-                PaneView(
-                    pane: pane,
-                    isFocused: pane.id == focusedPaneID,
-                    isMaximized: isMaximized && maximizedPaneID == pane.id,
-                    onSelectTab: { tabID in onSelectTab(pane.id, tabID) },
-                    onCloseTab: { tabID in onCloseTab(pane.id, tabID) },
-                    onAddShell: { onAddShell(pane.id) },
-                    onFocus: { onFocusPane(pane.id) },
-                    onStartNewSession: { onStartNewSession(pane.id) }
-                )
-            }
+        case .leaf: [node]
+        case .split(_, let children, _): children
+        }
+    }
 
-        case .split(_, let children, let ratios):
-            if isMaximized, let maxID = maximizedPaneID {
-                if let matchingChild = children.first(where: { $0.allPanes.contains { $0.id == maxID } }) {
-                    PaneTreeView(
-                        node: matchingChild,
-                        focusedPaneID: focusedPaneID,
-                        isMaximized: isMaximized,
-                        maximizedPaneID: maximizedPaneID,
-                        onSelectTab: onSelectTab,
-                        onCloseTab: onCloseTab,
-                        onAddShell: onAddShell,
-                        onFocusPane: onFocusPane,
-                        onStartNewSession: onStartNewSession,
-                        onDividerDrag: onDividerDrag,
-                        onDividerDragEnd: onDividerDragEnd
-                    )
-                }
-            } else {
-                GeometryReader { geo in
-                    HStack(spacing: 0) {
-                        ForEach(Array(children.enumerated()), id: \.element.id) { index, child in
-                            PaneTreeView(
-                                node: child,
-                                focusedPaneID: focusedPaneID,
-                                isMaximized: isMaximized,
-                                maximizedPaneID: maximizedPaneID,
-                                onSelectTab: onSelectTab,
-                                onCloseTab: onCloseTab,
-                                onAddShell: onAddShell,
-                                onFocusPane: onFocusPane,
-                                onStartNewSession: onStartNewSession,
-                                onDividerDrag: onDividerDrag,
-                                onDividerDragEnd: onDividerDragEnd
-                            )
+    private var ratios: [CGFloat] {
+        switch node {
+        case .leaf: [1.0]
+        case .split(_, _, let ratios): ratios
+        }
+    }
+
+    var body: some View {
+        if isMaximized, let maxID = maximizedPaneID {
+            if let matchingChild = children.first(where: { $0.allPanes.contains { $0.id == maxID } }) {
+                nodeContent(for: matchingChild)
+            }
+        } else {
+            GeometryReader { geo in
+                HStack(spacing: 0) {
+                    ForEach(Array(children.enumerated()), id: \.element.id) { index, child in
+                        nodeContent(for: child)
                             .frame(width: geo.size.width * ratios[index])
 
-                            if index < children.count - 1 {
-                                PaneDivider(
-                                    onDrag: { delta in onDividerDrag(index, delta) },
-                                    onDragEnd: { onDividerDragEnd() }
-                                )
-                            }
+                        if index < children.count - 1 {
+                            PaneDivider(
+                                onDrag: { delta in onDividerDrag(index, delta) },
+                                onDragEnd: { onDividerDragEnd() }
+                            )
                         }
                     }
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private func nodeContent(for child: PaneNode) -> some View {
+        switch child {
+        case .leaf(let pane):
+            PaneView(
+                pane: pane,
+                isFocused: pane.id == focusedPaneID,
+                isMaximized: isMaximized && maximizedPaneID == pane.id,
+                onSelectTab: { tabID in onSelectTab(pane.id, tabID) },
+                onCloseTab: { tabID in onCloseTab(pane.id, tabID) },
+                onAddShell: { onAddShell(pane.id) },
+                onFocus: { onFocusPane(pane.id) },
+                onStartNewSession: { onStartNewSession(pane.id) }
+            )
+        case .split:
+            PaneTreeView(
+                node: child,
+                focusedPaneID: focusedPaneID,
+                isMaximized: isMaximized,
+                maximizedPaneID: maximizedPaneID,
+                onSelectTab: onSelectTab,
+                onCloseTab: onCloseTab,
+                onAddShell: onAddShell,
+                onFocusPane: onFocusPane,
+                onStartNewSession: onStartNewSession,
+                onDividerDrag: onDividerDrag,
+                onDividerDragEnd: onDividerDragEnd
+            )
         }
     }
 }
