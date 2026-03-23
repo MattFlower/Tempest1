@@ -14,6 +14,7 @@ extension Notification.Name {
     static let resizePaneRightRequested = Notification.Name("resizePaneRightRequested")
     static let focusPaneLeftRequested = Notification.Name("focusPaneLeftRequested")
     static let focusPaneRightRequested = Notification.Name("focusPaneRightRequested")
+    static let chatHistoryRequested = Notification.Name("chatHistoryRequested")
 }
 
 /// Quit the app when the last window closes.
@@ -63,6 +64,8 @@ struct TempestApp: App {
     @State private var manager = WorkspaceManager()
     @State private var sessionStateManager = SessionStateManager()
     @State private var showOnboarding = false
+    @State private var historyDatabase: HistoryDatabase?
+    @State private var historySyncEngine: HistorySyncEngine?
 
     private static let isUnitTesting: Bool = {
         NSClassFromString("XCTestCase") != nil
@@ -76,6 +79,7 @@ struct TempestApp: App {
                 Color.clear.frame(width: 0, height: 0)
             } else {
                 ContentView(manager: manager)
+                .environment(\.historyDatabase, historyDatabase)
                 .sheet(isPresented: $showOnboarding) {
                     OnboardingSheet(manager: manager) {
                         showOnboarding = false
@@ -92,6 +96,19 @@ struct TempestApp: App {
                     }
                     await manager.loadRepos()
                     manager.loadSessionState(from: sessionStateManager)
+
+                    do {
+                        let db = try HistoryDatabase()
+                        let engine = HistorySyncEngine(database: db)
+                        historyDatabase = db
+                        historySyncEngine = engine
+                        Task.detached {
+                            try? engine.reconcile()
+                            await MainActor.run { engine.startWatching() }
+                        }
+                    } catch {
+                        print("[History] Failed to initialize: \(error)")
+                    }
 
                     sessionStateManager.stateProvider = { [manager] in
                         var workspaceStates: [String: WorkspacePaneState] = [:]
@@ -154,6 +171,11 @@ struct TempestApp: App {
                     NotificationCenter.default.post(name: .newShellRequested, object: nil)
                 }
                 .keyboardShortcut(.return, modifiers: .command)
+
+                Button("Chat History") {
+                    NotificationCenter.default.post(name: .chatHistoryRequested, object: nil)
+                }
+                .keyboardShortcut("h", modifiers: [.command, .shift])
 
                 Button("Split Pane") {
                     NotificationCenter.default.post(name: .splitPaneRequested, object: nil)

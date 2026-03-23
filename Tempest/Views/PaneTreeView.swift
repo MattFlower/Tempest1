@@ -5,6 +5,7 @@ struct PaneTreeView: View {
     let focusedPaneID: UUID?
     let isMaximized: Bool
     let maximizedPaneID: UUID?
+    let workspacePath: String?
 
     let onSelectTab: (UUID, UUID) -> Void
     let onCloseTab: (UUID, UUID) -> Void
@@ -63,6 +64,7 @@ struct PaneTreeView: View {
                 pane: pane,
                 isFocused: pane.id == focusedPaneID,
                 isMaximized: isMaximized && maximizedPaneID == pane.id,
+                workspacePath: workspacePath,
                 onSelectTab: { tabID in onSelectTab(pane.id, tabID) },
                 onCloseTab: { tabID in onCloseTab(pane.id, tabID) },
                 onAddShell: { onAddShell(pane.id) },
@@ -75,6 +77,7 @@ struct PaneTreeView: View {
                 focusedPaneID: focusedPaneID,
                 isMaximized: isMaximized,
                 maximizedPaneID: maximizedPaneID,
+                workspacePath: workspacePath,
                 onSelectTab: onSelectTab,
                 onCloseTab: onCloseTab,
                 onAddShell: onAddShell,

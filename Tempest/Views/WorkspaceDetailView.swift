@@ -4,6 +4,7 @@ import GhosttyTerminal
 struct WorkspaceDetailView: View {
     let workspace: TempestWorkspace
     @Bindable var manager: WorkspaceManager
+    @Environment(\.historyDatabase) private var historyDatabase
     @State private var rootNode: PaneNode?
     @State private var focusedPaneID: UUID?
     @State private var isMaximized: Bool = false
@@ -31,6 +32,8 @@ struct WorkspaceDetailView: View {
                 onResumeSession: { addClaudeTab(resume: true) },
                 onNewShell: { addShellTab() },
                 onSplit: { splitFocusedPane() },
+                onSplitSession: { splitWithSession() },
+                onSplitHistory: { splitWithHistory() },
                 onArchive: { showArchiveConfirmation = true }
             )
             .confirmationDialog(
@@ -50,6 +53,7 @@ struct WorkspaceDetailView: View {
                     focusedPaneID: focusedPaneID,
                     isMaximized: isMaximized,
                     maximizedPaneID: maximizedPaneID,
+                    workspacePath: workspace.path.path,
                     onSelectTab: { paneID, tabID in selectTab(tabID, inPane: paneID) },
                     onCloseTab: { paneID, tabID in closeTab(tabID, inPane: paneID) },
                     onAddShell: { paneID in addShellTabToPane(paneID) },
@@ -112,6 +116,9 @@ struct WorkspaceDetailView: View {
         .onReceive(NotificationCenter.default.publisher(for: .focusPaneRightRequested)) { _ in
             focusNextPane()
         }
+        .onReceive(NotificationCenter.default.publisher(for: .chatHistoryRequested)) { _ in
+            addHistoryTab()
+        }
     }
 
     // MARK: - Pane State Sync
@@ -126,6 +133,12 @@ struct WorkspaceDetailView: View {
     }
 
     // MARK: - Tab Actions
+
+    private func addHistoryTab() {
+        let tab = PaneTab(kind: .historyViewer, label: "Chat History")
+        addTabToFocusedPane(tab)
+        syncPaneStateToManager()
+    }
 
     private func addClaudeTab(resume: Bool) {
         guard let sm = sessionManager else { return }
@@ -299,6 +312,61 @@ struct WorkspaceDetailView: View {
         syncPaneStateToManager()
     }
 
+    private func splitWithSession() {
+        guard let sm = sessionManager else { return }
+        let focusedID = focusedPaneID ?? rootNode?.allPanes.first?.id
+        guard let afterID = focusedID else { return }
+
+        if isMaximized {
+            isMaximized = false
+            maximizedPaneID = nil
+        }
+
+        do {
+            claudeCounter += 1
+            let state = try sm.createNewSession(in: workspace.path)
+            let label = claudeCounter == 1 ? "Session" : "Session \(claudeCounter)"
+            let tab = PaneTab(terminalState: state, kind: .claude, label: label)
+
+            state.onClose = { [tabID = tab.id] _ in
+                markTabExited(tabID)
+            }
+
+            let newPane = Pane(tabs: [tab], selectedTabID: tab.id)
+            if let node = rootNode {
+                rootNode = node.addingPane(newPane, after: afterID)
+            } else {
+                rootNode = .leaf(newPane)
+            }
+            focusedPaneID = newPane.id
+            updateWorkspaceStatus()
+            syncPaneStateToManager()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func splitWithHistory() {
+        let focusedID = focusedPaneID ?? rootNode?.allPanes.first?.id
+        guard let afterID = focusedID else { return }
+
+        if isMaximized {
+            isMaximized = false
+            maximizedPaneID = nil
+        }
+
+        let tab = PaneTab(kind: .historyViewer, label: "Chat History")
+        let newPane = Pane(tabs: [tab], selectedTabID: tab.id)
+
+        if let node = rootNode {
+            rootNode = node.addingPane(newPane, after: afterID)
+        } else {
+            rootNode = .leaf(newPane)
+        }
+        focusedPaneID = newPane.id
+        syncPaneStateToManager()
+    }
+
     // MARK: - Focus Navigation
 
     private func focusNextPane() {
@@ -451,6 +519,8 @@ struct WorkspaceDetailView: View {
             return restoreClaudeTab(state, sessionManager: sm)
         case .shell:
             return restoreShellTab(state, sessionManager: sm)
+        case .historyViewer:
+            return PaneTab(kind: .historyViewer, label: state.label)
         }
     }
 
@@ -547,6 +617,8 @@ struct WorkspaceToolbar: View {
     let onResumeSession: () -> Void
     let onNewShell: () -> Void
     let onSplit: () -> Void
+    let onSplitSession: () -> Void
+    let onSplitHistory: () -> Void
     let onArchive: () -> Void
 
     var body: some View {
@@ -569,8 +641,16 @@ struct WorkspaceToolbar: View {
                 .accessibilityIdentifier("new-shell-button")
 
             if hasPanes {
-                Button("Split") { onSplit() }
-                    .accessibilityIdentifier("split-pane-button")
+                Menu {
+                    Button("Shell") { onSplit() }
+                    Button("Session") { onSplitSession() }
+                    Button("Chat History") { onSplitHistory() }
+                } label: {
+                    Text("Split")
+                } primaryAction: {
+                    onSplit()
+                }
+                .accessibilityIdentifier("split-pane-button")
             }
 
             Button(role: .destructive) { onArchive() } label: {

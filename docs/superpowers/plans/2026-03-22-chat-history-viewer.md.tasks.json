@@ -1,0 +1,17 @@
+{
+  "planPath": "docs/superpowers/plans/2026-03-22-chat-history-viewer.md",
+  "tasks": [
+    {"id": 1, "subject": "Task 1: History Models", "status": "pending"},
+    {"id": 2, "subject": "Task 2: SQLite Database Layer", "status": "pending", "blockedBy": [1]},
+    {"id": 3, "subject": "Task 3: JSONL Parser", "status": "pending", "blockedBy": [1]},
+    {"id": 4, "subject": "Task 4: Sync Engine", "status": "pending", "blockedBy": [2, 3]},
+    {"id": 5, "subject": "Task 5: Tab System Integration", "status": "pending", "blockedBy": [1]},
+    {"id": 6, "subject": "Task 6: Session List View", "status": "pending", "blockedBy": [1]},
+    {"id": 7, "subject": "Task 7: Message Stream & Tool Call Views", "status": "pending", "blockedBy": [1]},
+    {"id": 8, "subject": "Task 8: History Viewer View & App Integration", "status": "pending", "blockedBy": [5, 6, 7]},
+    {"id": 9, "subject": "Task 9: Session Persistence for History Viewer", "status": "pending", "blockedBy": [8]},
+    {"id": 10, "subject": "Task 10: End-to-End Integration Test", "status": "pending", "blockedBy": [4, 8]},
+    {"id": 11, "subject": "Task 11: Final Build Verification", "status": "pending", "blockedBy": [9, 10]}
+  ],
+  "lastUpdated": "2026-03-22T18:30:00Z"
+}

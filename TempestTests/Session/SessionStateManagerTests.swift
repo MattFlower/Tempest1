@@ -366,6 +366,54 @@ final class SessionStateManagerTests: XCTestCase {
         XCTAssertNotNil(loaded?.workspaces["/repo2"])
     }
 
+    func testHistoryViewerTabStatePersistence() throws {
+        let tab = PaneTabState(
+            kind: .historyViewer,
+            label: "Chat History",
+            sessionID: nil,
+            historyViewerState: HistoryViewerTabState(
+                selectedSessionId: "abc-123",
+                searchQuery: "auth",
+                searchScope: "currentProject"
+            )
+        )
+        let data = try JSONEncoder().encode(tab)
+        let decoded = try JSONDecoder().decode(PaneTabState.self, from: data)
+        XCTAssertEqual(decoded.kind, .historyViewer)
+        XCTAssertEqual(decoded.historyViewerState?.selectedSessionId, "abc-123")
+        XCTAssertEqual(decoded.historyViewerState?.searchQuery, "auth")
+    }
+
+    func testHistoryViewerTabRoundTrip() throws {
+        let tab = PaneTabState(
+            kind: .historyViewer,
+            label: "Chat History",
+            sessionID: nil,
+            historyViewerState: HistoryViewerTabState(
+                selectedSessionId: "sess-abc",
+                searchQuery: "auth middleware",
+                searchScope: "currentProject"
+            )
+        )
+        let pane = PaneState(tabs: [tab], selectedTabIndex: 0)
+        let tree = PaneNodeState.leaf(pane)
+        let wps = WorkspacePaneState(workspacePath: "/test", paneTree: tree)
+        let state = SessionState(version: 1, savedAt: Date(), selectedWorkspacePath: "/test", workspaces: ["/test": wps])
+
+        let mgr = SessionStateManager(directory: FileManager.default.temporaryDirectory.appendingPathComponent("test-\(UUID())"))
+        try mgr.save(state)
+        let loaded = mgr.load()
+
+        XCTAssertNotNil(loaded)
+        if case .leaf(let pane) = loaded?.workspaces["/test"]?.paneTree {
+            XCTAssertEqual(pane.tabs[0].kind, .historyViewer)
+            XCTAssertEqual(pane.tabs[0].historyViewerState?.selectedSessionId, "sess-abc")
+            XCTAssertEqual(pane.tabs[0].historyViewerState?.searchQuery, "auth middleware")
+        } else {
+            XCTFail("Expected leaf node")
+        }
+    }
+
     func testSnapshotThenSaveLoadRoundTrip() throws {
         // Build in-memory PaneNode tree
         let tab1 = PaneTab(terminalState: nil, kind: .claude, label: "Claude 1", processID: nil)

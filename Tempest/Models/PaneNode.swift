@@ -4,6 +4,7 @@ import GhosttyTerminal
 enum PaneTabKind {
     case claude
     case shell
+    case historyViewer
 }
 
 struct PaneTab: Identifiable {

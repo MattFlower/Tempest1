@@ -46,6 +46,8 @@ struct PaneView: View {
     let pane: Pane
     let isFocused: Bool
     let isMaximized: Bool
+    let workspacePath: String?
+    @Environment(\.historyDatabase) private var historyDatabase
     let onSelectTab: (UUID) -> Void
     let onCloseTab: (UUID) -> Void
     let onAddShell: () -> Void
@@ -56,36 +58,57 @@ struct PaneView: View {
         VStack(spacing: 0) {
             paneTabBar
 
-            if let tab = pane.selectedTab {
-                if let state = tab.terminalState {
-                    TerminalFocusWrapper(terminalState: state, shouldFocus: isFocused)
+            ZStack {
+                // Keep all terminal views alive so switching tabs doesn't destroy sessions.
+                // Hidden terminals use opacity(0) but remain in the hierarchy.
+                ForEach(pane.tabs.filter { $0.terminalState != nil }) { tab in
+                    let isSelected = tab.id == pane.selectedTabID
+                    TerminalFocusWrapper(terminalState: tab.terminalState!, shouldFocus: isFocused && isSelected)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .id(tab.id)
-                } else if !tab.isAlive {
-                    // Resume failed placeholder
-                    VStack(spacing: 12) {
-                        Image(systemName: "exclamationmark.triangle")
-                            .font(.largeTitle)
-                            .foregroundStyle(.secondary)
-                        Text("Session could not be resumed")
-                            .font(.headline)
-                        Button("Start New Session") {
-                            onStartNewSession?()
-                        }
-                        .buttonStyle(.borderedProminent)
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else {
-                    ProgressView()
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .opacity(isSelected ? 1 : 0)
+                        .allowsHitTesting(isSelected)
                 }
-            } else {
-                ContentUnavailableView(
-                    "No Tabs",
-                    systemImage: "terminal",
-                    description: Text("This pane has no tabs.")
-                )
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                // Non-terminal tabs (only rendered when selected)
+                if let tab = pane.selectedTab {
+                    if tab.kind == .historyViewer {
+                        if let db = historyDatabase {
+                            HistoryViewerView(database: db, workspacePath: workspacePath)
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                .id(tab.id)
+                        } else {
+                            Text("History database not available")
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        }
+                    } else if tab.terminalState == nil && !tab.isAlive {
+                        // Resume failed placeholder
+                        VStack(spacing: 12) {
+                            Image(systemName: "exclamationmark.triangle")
+                                .font(.largeTitle)
+                                .foregroundStyle(.secondary)
+                            Text("Session could not be resumed")
+                                .font(.headline)
+                            Button("Start New Session") {
+                                onStartNewSession?()
+                            }
+                            .buttonStyle(.borderedProminent)
+                        }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    } else if tab.terminalState == nil && tab.kind != .historyViewer {
+                        ProgressView()
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    }
+                }
+
+                if pane.tabs.isEmpty {
+                    ContentUnavailableView(
+                        "No Tabs",
+                        systemImage: "terminal",
+                        description: Text("This pane has no tabs.")
+                    )
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
             }
         }
         .border(isFocused ? Color.blue.opacity(0.4) : Color.white.opacity(0.12),

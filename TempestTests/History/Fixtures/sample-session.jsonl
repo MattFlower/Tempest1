@@ -1,0 +1,6 @@
+{"parentUuid":null,"isSidechain":false,"type":"user","message":{"role":"user","content":"Fix the auth bug"},"uuid":"u1","timestamp":"2026-03-22T10:00:00Z","sessionId":"test-session-1","version":"2.1.63","gitBranch":"main","cwd":"/Users/test/repo"}
+{"parentUuid":"u1","isSidechain":false,"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"Let me look at the code."},{"type":"tool_use","id":"tool1","name":"Read","input":{"file_path":"src/auth.ts"}},{"type":"tool_use","id":"tool2","name":"Bash","input":{"command":"git log --oneline -3","description":"Recent commits"}}]},"uuid":"u2","timestamp":"2026-03-22T10:00:01Z","sessionId":"test-session-1","requestId":"req1"}
+{"type":"queue-operation","operation":"enqueue","timestamp":"2026-03-22T10:00:02Z","sessionId":"test-session-1"}
+{"parentUuid":"u2","isSidechain":false,"type":"system","subtype":"info","content":"System message","level":"info","timestamp":"2026-03-22T10:00:03Z","uuid":"u3","sessionId":"test-session-1"}
+{"type":"progress","data":{"type":"hook_progress"},"timestamp":"2026-03-22T10:00:04Z","sessionId":"test-session-1","uuid":"u4"}
+{"type":"file-history-snapshot","messageId":"m1","snapshot":{"files":{}},"isSnapshotUpdate":false}

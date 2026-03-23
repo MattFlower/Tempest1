@@ -431,4 +431,19 @@ final class PaneNodeTests: XCTestCase {
         XCTAssertEqual(node.id, splitID)
         XCTAssertNotEqual(node.id, pane.id)
     }
+
+    // MARK: - History Viewer Tab
+
+    func testHistoryViewerTabKind() {
+        let tab = PaneTab(kind: .historyViewer, label: "History")
+        XCTAssertEqual(tab.kind, .historyViewer)
+        XCTAssertNil(tab.terminalState)
+    }
+
+    func testDerivedStatusIgnoresHistoryViewerTabs() {
+        let historyTab = PaneTab(kind: .historyViewer, label: "History")
+        let pane = Pane(tabs: [historyTab], selectedTabID: historyTab.id)
+        let node = PaneNode.leaf(pane)
+        XCTAssertEqual(node.derivedWorkspaceStatus, .idle, "History viewer tabs should not affect workspace status")
+    }
 }

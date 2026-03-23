@@ -17,12 +17,27 @@ struct WorkspacePaneState: Codable {
 enum PaneTabKindState: String, Codable {
     case claude
     case shell
+    case historyViewer
+}
+
+struct HistoryViewerTabState: Codable {
+    let selectedSessionId: String?
+    let searchQuery: String?
+    let searchScope: String?
 }
 
 struct PaneTabState: Codable {
     let kind: PaneTabKindState
     let label: String
     let sessionID: String?
+    let historyViewerState: HistoryViewerTabState?
+
+    init(kind: PaneTabKindState, label: String, sessionID: String?, historyViewerState: HistoryViewerTabState? = nil) {
+        self.kind = kind
+        self.label = label
+        self.sessionID = sessionID
+        self.historyViewerState = historyViewerState
+    }
 }
 
 struct PaneState: Codable {
@@ -173,7 +188,17 @@ extension SessionStateManager {
         switch node {
         case .leaf(let pane):
             let tabStates = pane.tabs.map { tab -> PaneTabState in
-                let kind: PaneTabKindState = tab.kind == .claude ? .claude : .shell
+                let kind: PaneTabKindState
+                switch tab.kind {
+                case .claude: kind = .claude
+                case .shell: kind = .shell
+                case .historyViewer: kind = .historyViewer
+                }
+
+                if tab.kind == .historyViewer {
+                    return PaneTabState(kind: kind, label: tab.label, sessionID: nil)
+                }
+
                 var sessionID: String? = nil
                 if tab.kind == .claude, tab.isAlive {
                     if let pid = tab.processID {
