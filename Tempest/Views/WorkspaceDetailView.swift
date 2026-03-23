@@ -4,7 +4,6 @@ import GhosttyTerminal
 struct WorkspaceDetailView: View {
     let workspace: TempestWorkspace
     @Bindable var manager: WorkspaceManager
-    @Environment(\.historyDatabase) private var historyDatabase
     @State private var rootNode: PaneNode?
     @State private var focusedPaneID: UUID?
     @State private var isMaximized: Bool = false

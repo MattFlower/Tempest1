@@ -4,21 +4,19 @@ import Foundation
 /// Distinct from the existing `Session` model which represents running terminal sessions.
 struct SessionSummary: Identifiable, Sendable {
     let id: String  // Claude Code session UUID
-    let projectId: Int
-    let summary: String?
+    let projectPath: String  // encoded project path (dir name)
     let firstPrompt: String?
-    let messageCount: Int?
     let createdAt: String?
     let modifiedAt: String?
     let gitBranch: String?
 
     var displayTitle: String {
-        let raw = summary ?? firstPrompt ?? "Untitled Session"
+        let raw = firstPrompt ?? "Untitled Session"
         return Self.stripTags(raw)
     }
 
     /// Remove XML/HTML tags from a string
-    private static func stripTags(_ string: String) -> String {
+    static func stripTags(_ string: String) -> String {
         string.replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression)
             .trimmingCharacters(in: .whitespacesAndNewlines)
     }
@@ -26,7 +24,7 @@ struct SessionSummary: Identifiable, Sendable {
 
 /// A single message from a Claude Code session.
 struct SessionMessage: Identifiable, Sendable {
-    let id: Int  // SQLite rowid
+    let id: Int  // message index within session
     let sessionId: String
     let uuid: String?
     let type: String  // "user", "assistant", "system"
@@ -65,6 +63,6 @@ struct ToolCallInfo: Sendable, Codable {
 
 /// Search scope for history queries.
 enum SearchScope: Sendable, Equatable {
-    case project(id: Int)
+    case project(path: String)
     case allProjects
 }

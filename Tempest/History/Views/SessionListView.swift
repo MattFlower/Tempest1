@@ -5,6 +5,8 @@ struct SessionListView: View {
     let selectedSessionId: String?
     let searchQuery: Binding<String>
     let searchScope: Binding<SearchScope>
+    let projectScope: SearchScope?
+    var showRipgrepHint: Bool = false
     let onSelectSession: (String) -> Void
 
     private static let isoFormatter: ISO8601DateFormatter = {
@@ -54,13 +56,28 @@ struct SessionListView: View {
 
             // Scope toggle
             HStack(spacing: 4) {
-                scopeButton(label: "Current Project", scope: .project(id: 0))
+                if let projectScope {
+                    scopeButton(label: "Current Project", scope: projectScope)
+                }
                 scopeButton(label: "All Projects", scope: .allProjects)
             }
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
 
             Divider()
+
+            // Ripgrep install hint
+            if showRipgrepHint {
+                HStack(spacing: 4) {
+                    Image(systemName: "info.circle")
+                        .font(.system(size: 10))
+                    Text("Install ripgrep for full search: brew install ripgrep")
+                        .font(.system(size: 11))
+                }
+                .foregroundStyle(.tertiary)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+            }
 
             // Session list
             ScrollView {
@@ -87,11 +104,6 @@ struct SessionListView: View {
                             .font(.system(size: 11))
                             .foregroundStyle(.secondary)
                     }
-                    if let count = session.messageCount {
-                        Text("\(count) msgs")
-                            .font(.system(size: 11))
-                            .foregroundStyle(.secondary)
-                    }
                     if let branch = session.gitBranch {
                         Text(branch)
                             .font(.system(size: 11))
@@ -115,7 +127,7 @@ struct SessionListView: View {
         let isActive: Bool = {
             switch (searchScope.wrappedValue, scope) {
             case (.allProjects, .allProjects): return true
-            case (.project, .project): return true
+            case (.project(let a), .project(let b)): return a == b
             default: return false
             }
         }()
