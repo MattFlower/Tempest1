@@ -51,6 +51,9 @@ struct PaneView: View {
     let onSelectTab: (UUID) -> Void
     let onCloseTab: (UUID) -> Void
     let onAddShell: () -> Void
+    let onAddClaude: () -> Void
+    let onResumeClaude: () -> Void
+    let onAddHistory: () -> Void
     let onFocus: () -> Void
     let onStartNewSession: (() -> Void)?
 
@@ -139,14 +142,22 @@ struct PaneView: View {
                     .help("Maximized — ⌘⇧Return to restore")
             }
 
-            Button(action: onAddShell) {
+            Menu {
+                Button("Shell") { onAddShell() }
+                Button("Claude") { onAddClaude() }
+                Button("Claude (continue)") { onResumeClaude() }
+                Button("Chat History") { onAddHistory() }
+            } label: {
                 Image(systemName: "plus")
                     .font(.system(size: 10))
                     .foregroundStyle(.secondary)
+            } primaryAction: {
+                onAddShell()
             }
-            .buttonStyle(.plain)
+            .menuStyle(.borderlessButton)
+            .fixedSize()
             .padding(.horizontal, 6)
-            .help("New Shell Tab")
+            .help("New Tab")
             .accessibilityIdentifier("pane-add-tab")
         }
         .background(Color.white.opacity(0.03))

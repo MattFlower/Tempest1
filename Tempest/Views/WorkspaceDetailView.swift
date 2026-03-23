@@ -28,11 +28,12 @@ struct WorkspaceDetailView: View {
             WorkspaceToolbar(
                 workspace: workspace,
                 hasPanes: rootNode != nil,
-                onNewSession: { addClaudeTab(resume: false) },
-                onResumeSession: { addClaudeTab(resume: true) },
                 onNewShell: { addShellTab() },
+                onNewClaude: { addClaudeTab(resume: false) },
+                onResumeClaude: { addClaudeTab(resume: true) },
+                onNewHistory: { addHistoryTab() },
                 onSplit: { splitFocusedPane() },
-                onSplitSession: { splitWithSession() },
+                onSplitClaude: { splitWithSession() },
                 onSplitHistory: { splitWithHistory() },
                 onArchive: { showArchiveConfirmation = true }
             )
@@ -57,6 +58,9 @@ struct WorkspaceDetailView: View {
                     onSelectTab: { paneID, tabID in selectTab(tabID, inPane: paneID) },
                     onCloseTab: { paneID, tabID in closeTab(tabID, inPane: paneID) },
                     onAddShell: { paneID in addShellTabToPane(paneID) },
+                    onAddClaude: { paneID in addClaudeTabToPane(paneID, resume: false) },
+                    onResumeClaude: { paneID in addClaudeTabToPane(paneID, resume: true) },
+                    onAddHistory: { paneID in addHistoryTabToPane(paneID) },
                     onFocusPane: { paneID in focusedPaneID = paneID },
                     onStartNewSession: { paneID in replaceDeadTabWithNewSession(inPane: paneID) },
                     onDividerDrag: { index, delta in handleDividerDrag(index: index, delta: delta) },
@@ -149,7 +153,7 @@ struct WorkspaceDetailView: View {
                 : try sm.createNewSession(in: workspace.path)
             let label = resume
                 ? (claudeCounter == 1 ? "Resume" : "Resume \(claudeCounter)")
-                : (claudeCounter == 1 ? "Session" : "Session \(claudeCounter)")
+                : (claudeCounter == 1 ? "Claude" : "Claude \(claudeCounter)")
             let tab = PaneTab(terminalState: state, kind: .claude, label: label)
 
             state.onClose = { [tabID = tab.id] _ in
@@ -190,6 +194,44 @@ struct WorkspaceDetailView: View {
             markTabExited(tabID)
         }
 
+        rootNode = rootNode?.updatingPane(id: paneID) { pane in
+            pane.tabs.append(tab)
+            pane.selectedTabID = tab.id
+        }
+        focusedPaneID = paneID
+        syncPaneStateToManager()
+    }
+
+    private func addClaudeTabToPane(_ paneID: UUID, resume: Bool) {
+        guard let sm = sessionManager else { return }
+        do {
+            claudeCounter += 1
+            let state = resume
+                ? try sm.createResumeSession(in: workspace.path)
+                : try sm.createNewSession(in: workspace.path)
+            let label = resume
+                ? (claudeCounter == 1 ? "Resume" : "Resume \(claudeCounter)")
+                : (claudeCounter == 1 ? "Claude" : "Claude \(claudeCounter)")
+            let tab = PaneTab(terminalState: state, kind: .claude, label: label)
+
+            state.onClose = { [tabID = tab.id] _ in
+                markTabExited(tabID)
+            }
+
+            rootNode = rootNode?.updatingPane(id: paneID) { pane in
+                pane.tabs.append(tab)
+                pane.selectedTabID = tab.id
+            }
+            focusedPaneID = paneID
+            updateWorkspaceStatus()
+            syncPaneStateToManager()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func addHistoryTabToPane(_ paneID: UUID) {
+        let tab = PaneTab(kind: .historyViewer, label: "Chat History")
         rootNode = rootNode?.updatingPane(id: paneID) { pane in
             pane.tabs.append(tab)
             pane.selectedTabID = tab.id
@@ -613,11 +655,12 @@ struct WorkspaceDetailView: View {
 struct WorkspaceToolbar: View {
     let workspace: TempestWorkspace
     let hasPanes: Bool
-    let onNewSession: () -> Void
-    let onResumeSession: () -> Void
     let onNewShell: () -> Void
+    let onNewClaude: () -> Void
+    let onResumeClaude: () -> Void
+    let onNewHistory: () -> Void
     let onSplit: () -> Void
-    let onSplitSession: () -> Void
+    let onSplitClaude: () -> Void
     let onSplitHistory: () -> Void
     let onArchive: () -> Void
 
@@ -631,19 +674,22 @@ struct WorkspaceToolbar: View {
 
             Spacer()
 
-            Button("New Session") { onNewSession() }
-                .accessibilityIdentifier("new-session-button")
-
-            Button("Resume") { onResumeSession() }
-                .accessibilityIdentifier("resume-session-button")
-
-            Button("Shell") { onNewShell() }
-                .accessibilityIdentifier("new-shell-button")
+            Menu {
+                Button("Shell") { onNewShell() }
+                Button("Claude") { onNewClaude() }
+                Button("Claude (continue)") { onResumeClaude() }
+                Button("Chat History") { onNewHistory() }
+            } label: {
+                Text("New")
+            } primaryAction: {
+                onNewShell()
+            }
+            .accessibilityIdentifier("new-button")
 
             if hasPanes {
                 Menu {
                     Button("Shell") { onSplit() }
-                    Button("Session") { onSplitSession() }
+                    Button("Claude") { onSplitClaude() }
                     Button("Chat History") { onSplitHistory() }
                 } label: {
                     Text("Split")

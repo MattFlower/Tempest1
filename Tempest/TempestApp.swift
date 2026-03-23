@@ -162,7 +162,7 @@ struct TempestApp: App {
             }
 
             CommandGroup(after: .textEditing) {
-                Button("New Session Tab") {
+                Button("New Claude Tab") {
                     NotificationCenter.default.post(name: .newSessionRequested, object: nil)
                 }
                 .keyboardShortcut("t")

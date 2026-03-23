@@ -161,27 +161,23 @@ final class TempestUITests: XCTestCase {
         XCTAssertTrue(title.waitForExistence(timeout: 5),
                       "Workspace title should appear in detail view")
 
-        let newSessionButton = app.buttons["new-session-button"].firstMatch
-        XCTAssertTrue(newSessionButton.waitForExistence(timeout: 5),
-                      "New Session button should be visible")
-
-        let resumeButton = app.buttons["resume-session-button"].firstMatch
-        XCTAssertTrue(resumeButton.exists,
-                      "Resume button should be visible")
+        let newButton = app.buttons["new-button"].firstMatch
+        XCTAssertTrue(newButton.waitForExistence(timeout: 5),
+                      "New button should be visible")
     }
 
     // MARK: - Pane management
 
-    func testShellButtonAppearsInToolbar() throws {
+    func testNewButtonAppearsInToolbar() throws {
         createWorkspaceViaUI(name: "pane-test")
 
         let workspaceRow = app.staticTexts["pane-test"].firstMatch
         XCTAssertTrue(workspaceRow.waitForExistence(timeout: 10))
         workspaceRow.click()
 
-        let shellButton = app.buttons["new-shell-button"].firstMatch
-        XCTAssertTrue(shellButton.waitForExistence(timeout: 5),
-                      "Shell button should be visible in workspace toolbar")
+        let newButton = app.buttons["new-button"].firstMatch
+        XCTAssertTrue(newButton.waitForExistence(timeout: 5),
+                      "New button should be visible in workspace toolbar")
     }
 
     func testShellTabAndSplitPane() throws {
@@ -191,10 +187,10 @@ final class TempestUITests: XCTestCase {
         XCTAssertTrue(workspaceRow.waitForExistence(timeout: 10))
         workspaceRow.click()
 
-        // Click Shell to create a shell tab
-        let shellButton = app.buttons["new-shell-button"].firstMatch
-        XCTAssertTrue(shellButton.waitForExistence(timeout: 5))
-        shellButton.click()
+        // Click New to create a shell tab (primary action)
+        let newButton = app.buttons["new-button"].firstMatch
+        XCTAssertTrue(newButton.waitForExistence(timeout: 5))
+        newButton.click()
 
         // Pane view should appear
         let paneView = app.descendants(matching: .any).matching(identifier: "pane-view").firstMatch
