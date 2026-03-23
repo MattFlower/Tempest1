@@ -66,4 +66,5 @@ fastlane/test_output
 
 # Ignore xcode builds
 build/
+*.xcarchive
 .DS_Store
