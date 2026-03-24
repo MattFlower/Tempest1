@@ -12,17 +12,6 @@ struct UsageFooterView: View {
     var body: some View {
         HStack(spacing: 12) {
             if let service = usageService {
-                if let daily = service.dailyTotals {
-                    UsagePill(label: "TODAY", data: daily, costColor: .green)
-                }
-
-                if let slug = projectSlug,
-                   let project = service.projectBreakdowns[slug] {
-                    UsagePill(label: "PROJECT", data: project, costColor: Color(.systemGreen))
-                }
-
-                Spacer()
-
                 if let lastUpdated = service.lastUpdated {
                     HStack(spacing: 4) {
                         if service.isStale {
@@ -38,6 +27,17 @@ struct UsageFooterView: View {
                     Text("Loading...")
                         .font(.system(size: 10))
                         .foregroundStyle(.white.opacity(0.25))
+                }
+
+                Spacer()
+
+                if let daily = service.dailyTotals {
+                    UsagePill(label: "TODAY", data: daily, costColor: .green)
+                }
+
+                if let slug = projectSlug,
+                   let project = service.projectBreakdowns[slug] {
+                    UsagePill(label: "PROJECT", data: project, costColor: Color(.systemGreen))
                 }
             } else {
                 Text("Usage unavailable")
