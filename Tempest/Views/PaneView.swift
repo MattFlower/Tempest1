@@ -47,7 +47,7 @@ struct PaneView: View {
     let isFocused: Bool
     let isMaximized: Bool
     let workspacePath: String?
-    @Environment(\.historyDatabase) private var historyDatabase
+    @Environment(\.historyStore) private var historyStore
     let onSelectTab: (UUID) -> Void
     let onCloseTab: (UUID) -> Void
     let onAddShell: () -> Void
@@ -76,12 +76,12 @@ struct PaneView: View {
                 // Non-terminal tabs (only rendered when selected)
                 if let tab = pane.selectedTab {
                     if tab.kind == .historyViewer {
-                        if let db = historyDatabase {
-                            HistoryViewerView(database: db, workspacePath: workspacePath)
+                        if let store = historyStore {
+                            HistoryViewerView(store: store, workspacePath: workspacePath)
                                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                                 .id(tab.id)
                         } else {
-                            Text("History database not available")
+                            Text("History store not available")
                                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                         }
                     } else if tab.terminalState == nil && !tab.isAlive {

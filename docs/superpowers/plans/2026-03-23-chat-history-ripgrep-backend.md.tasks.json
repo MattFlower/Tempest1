@@ -1,0 +1,14 @@
+{
+  "planPath": "docs/superpowers/plans/2026-03-23-chat-history-ripgrep-backend.md",
+  "tasks": [
+    {"id": 10, "subject": "Task 1: Update HistoryModels", "status": "pending"},
+    {"id": 11, "subject": "Task 2: Create HistoryMetadataCache", "status": "pending", "blockedBy": [10]},
+    {"id": 12, "subject": "Task 3: Create RipgrepSearcher", "status": "pending", "blockedBy": [10]},
+    {"id": 13, "subject": "Task 4: Create HistoryStore facade", "status": "pending", "blockedBy": [11, 12]},
+    {"id": 14, "subject": "Task 5: Update views", "status": "pending", "blockedBy": [13]},
+    {"id": 15, "subject": "Task 6: Update app initialization", "status": "pending", "blockedBy": [14]},
+    {"id": 16, "subject": "Task 7: Remove old files", "status": "pending", "blockedBy": [15]},
+    {"id": 17, "subject": "Task 8: End-to-end integration test", "status": "pending", "blockedBy": [16]}
+  ],
+  "lastUpdated": "2026-03-23T18:30:00Z"
+}

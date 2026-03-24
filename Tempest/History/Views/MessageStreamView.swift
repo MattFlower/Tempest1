@@ -204,12 +204,6 @@ struct MessageStreamView: View {
                         .background(Color.white.opacity(0.08))
                         .cornerRadius(4)
                 }
-
-                if let count = summary.messageCount {
-                    Text("\(count) messages")
-                        .font(.system(size: 12))
-                        .foregroundStyle(.secondary)
-                }
             }
         }
         .padding(.horizontal, 16)

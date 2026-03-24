@@ -64,8 +64,7 @@ struct TempestApp: App {
     @State private var manager = WorkspaceManager()
     @State private var sessionStateManager = SessionStateManager()
     @State private var showOnboarding = false
-    @State private var historyDatabase: HistoryDatabase?
-    @State private var historySyncEngine: HistorySyncEngine?
+    @State private var historyStore: HistoryStore?
 
     private static let isUnitTesting: Bool = {
         NSClassFromString("XCTestCase") != nil
@@ -79,7 +78,7 @@ struct TempestApp: App {
                 Color.clear.frame(width: 0, height: 0)
             } else {
                 ContentView(manager: manager)
-                .environment(\.historyDatabase, historyDatabase)
+                .environment(\.historyStore, historyStore)
                 .sheet(isPresented: $showOnboarding) {
                     OnboardingSheet(manager: manager) {
                         showOnboarding = false
@@ -97,17 +96,11 @@ struct TempestApp: App {
                     await manager.loadRepos()
                     manager.loadSessionState(from: sessionStateManager)
 
-                    do {
-                        let db = try HistoryDatabase()
-                        let engine = HistorySyncEngine(database: db)
-                        historyDatabase = db
-                        historySyncEngine = engine
-                        Task.detached {
-                            try? engine.reconcile()
-                            await MainActor.run { engine.startWatching() }
-                        }
-                    } catch {
-                        print("[History] Failed to initialize: \(error)")
+                    let store = HistoryStore()
+                    historyStore = store
+                    Task.detached {
+                        await store.refresh()
+                        await MainActor.run { store.startWatching() }
                     }
 
                     sessionStateManager.stateProvider = { [manager] in

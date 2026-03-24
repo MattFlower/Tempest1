@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct HistoryViewerView: View {
-    let database: HistoryDatabase
+    let store: HistoryStore
     let workspacePath: String?
 
     @State private var selectedSessionId: String?
@@ -10,6 +10,13 @@ struct HistoryViewerView: View {
     @State private var sessions: [SessionSummary] = []
     @State private var messages: [SessionMessage] = []
     @State private var showingMessageStream = false
+    @State private var searchTask: Task<Void, Never>?
+
+    private var projectScope: SearchScope? {
+        guard let workspacePath else { return nil }
+        let encoded = HistoryStore.encodePath(workspacePath)
+        return .project(path: encoded)
+    }
 
     var body: some View {
         GeometryReader { geo in
@@ -24,7 +31,12 @@ struct HistoryViewerView: View {
             await loadSessions()
         }
         .onChange(of: searchQuery) { _, _ in
-            Task { await loadSessions() }
+            searchTask?.cancel()
+            searchTask = Task {
+                try? await Task.sleep(nanoseconds: 300_000_000) // 300ms debounce
+                guard !Task.isCancelled else { return }
+                await loadSessions()
+            }
         }
         .onChange(of: searchScope) { _, _ in
             Task { await loadSessions() }
@@ -40,6 +52,8 @@ struct HistoryViewerView: View {
                 selectedSessionId: selectedSessionId,
                 searchQuery: $searchQuery,
                 searchScope: $searchScope,
+                projectScope: projectScope,
+                showRipgrepHint: !store.isSearchAvailable && !searchQuery.isEmpty,
                 onSelectSession: { id in selectSession(id) }
             )
             .frame(width: 280)
@@ -94,6 +108,8 @@ struct HistoryViewerView: View {
                     selectedSessionId: selectedSessionId,
                     searchQuery: $searchQuery,
                     searchScope: $searchScope,
+                    projectScope: projectScope,
+                    showRipgrepHint: !store.isSearchAvailable && !searchQuery.isEmpty,
                     onSelectSession: { id in
                         selectSession(id)
                         showingMessageStream = true
@@ -111,31 +127,28 @@ struct HistoryViewerView: View {
             return
         }
 
-        let encodedPath = HistorySyncEngine.encodePath(workspacePath)
-        if let projectId = database.projectId(forEncodedPath: encodedPath) {
-            searchScope = .project(id: projectId)
-        } else {
-            searchScope = .allProjects
-        }
+        let encodedPath = HistoryStore.encodePath(workspacePath)
+        searchScope = .project(path: encodedPath)
     }
 
     private func loadSessions() async {
         let query = searchQuery
         let scope = searchScope
-        let db = database
+        let s = store
 
-        let result: [SessionSummary] = await Task.detached {
-            if query.isEmpty {
-                return (try? db.sessions(for: scope)) ?? []
+        let result: [SessionSummary]
+        if query.isEmpty {
+            result = s.sessions(for: scope)
+        } else {
+            if s.isSearchAvailable {
+                result = await s.searchSessions(query: query, scope: scope)
             } else {
-                // Append * for prefix matching so "Tempes" matches "Tempest"
-                let ftsQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
-                    .split(separator: " ")
-                    .map { "\($0)*" }
-                    .joined(separator: " ")
-                return (try? db.searchSessions(query: ftsQuery, scope: scope)) ?? []
+                // Ripgrep not available — fall back to listing all and filtering client-side
+                result = s.sessions(for: scope).filter { session in
+                    session.displayTitle.localizedCaseInsensitiveContains(query)
+                }
             }
-        }.value
+        }
 
         sessions = result
 
@@ -148,10 +161,12 @@ struct HistoryViewerView: View {
 
     private func selectSession(_ id: String) {
         selectedSessionId = id
-        let db = database
-        Task.detached {
-            let msgs = (try? db.messages(forSession: id)) ?? []
+        let s = store
+        Task {
+            let msgs = await s.messages(forSession: id)
             await MainActor.run {
+                // Guard against a newer selection overwriting this one
+                guard selectedSessionId == id else { return }
                 messages = msgs
             }
         }
