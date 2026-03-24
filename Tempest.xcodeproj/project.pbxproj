@@ -539,7 +539,6 @@
 				TargetAttributes = {
 					60C8BBB3453C62D95B4E33CA = {
 						DevelopmentTeam = 24P9P34MKT;
-						ProvisioningStyle = Automatic;
 					};
 					D7AB61BCD4C8FDE7855D88DD = {
 						TestTargetID = 60C8BBB3453C62D95B4E33CA;
