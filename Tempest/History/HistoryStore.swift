@@ -97,6 +97,35 @@ final class HistoryStore: @unchecked Sendable {
         }
     }
 
+    // MARK: - File-Path Search (for Diff View AI Context)
+
+    /// Finds sessions containing tool calls that reference the given file path.
+    /// Uses ripgrep to search JSONL files for the file path, then returns matching session summaries.
+    func sessionsWithToolCallsForFile(_ filePath: String, scope: SearchScope) async -> [SessionSummary] {
+        let fileName = (filePath as NSString).lastPathComponent
+
+        // Search for the filename in JSONL files using ripgrep
+        let filePaths = await searcher.search(query: fileName, scope: scope)
+
+        var summaries: [SessionSummary] = []
+        for path in filePaths {
+            if let cached = cache.session(forFilePath: path) {
+                summaries.append(SessionSummary(
+                    id: cached.sessionId,
+                    projectPath: cached.projectPath,
+                    firstPrompt: cached.firstPrompt,
+                    createdAt: cached.createdAt,
+                    modifiedAt: cached.modifiedAt,
+                    gitBranch: cached.gitBranch
+                ))
+            }
+        }
+
+        return summaries.sorted { a, b in
+            (a.modifiedAt ?? "") > (b.modifiedAt ?? "")
+        }
+    }
+
     // MARK: - Refresh / Watching
 
     func refresh() async {

@@ -15,6 +15,9 @@ extension Notification.Name {
     static let focusPaneLeftRequested = Notification.Name("focusPaneLeftRequested")
     static let focusPaneRightRequested = Notification.Name("focusPaneRightRequested")
     static let chatHistoryRequested = Notification.Name("chatHistoryRequested")
+    static let viewModeDashboardRequested = Notification.Name("viewModeDashboardRequested")
+    static let viewModeTerminalRequested = Notification.Name("viewModeTerminalRequested")
+    static let viewModeDiffRequested = Notification.Name("viewModeDiffRequested")
 }
 
 /// Quit the app when the last window closes.
@@ -231,6 +234,25 @@ struct TempestApp: App {
                     NotificationCenter.default.post(name: .resizePaneRightRequested, object: nil)
                 }
                 .keyboardShortcut(.rightArrow, modifiers: [.command, .control])
+            }
+
+            CommandGroup(before: .sidebar) {
+                Button("Dashboard") {
+                    NotificationCenter.default.post(name: .viewModeDashboardRequested, object: nil)
+                }
+                .keyboardShortcut("1", modifiers: [.command, .shift])
+
+                Button("Terminal") {
+                    NotificationCenter.default.post(name: .viewModeTerminalRequested, object: nil)
+                }
+                .keyboardShortcut("2", modifiers: [.command, .shift])
+
+                Button("Diff View") {
+                    NotificationCenter.default.post(name: .viewModeDiffRequested, object: nil)
+                }
+                .keyboardShortcut("3", modifiers: [.command, .shift])
+
+                Divider()
             }
 
             CommandGroup(after: .sidebar) {

@@ -42,7 +42,7 @@ final class JJProvider: VCSProvider, @unchecked Sendable {
     }
 
     func diff(for workspace: TempestWorkspace) async throws -> String {
-        try await runJJ(args: ["diff"], in: workspace.path)
+        try await runJJ(args: ["diff", "--git"], in: workspace.path)
     }
 
     func status(for workspace: TempestWorkspace) async throws -> String {

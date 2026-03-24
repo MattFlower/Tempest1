@@ -122,6 +122,10 @@ final class WorkspaceManager {
         providers[repo.path]?.vcsType
     }
 
+    func vcsProvider(for workspace: TempestWorkspace) -> VCSProvider? {
+        providers[workspace.sourceRepo]
+    }
+
     // MARK: - Persistence
 
     func loadRepos() async {

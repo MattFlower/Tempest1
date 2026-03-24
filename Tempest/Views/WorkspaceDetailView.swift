@@ -17,6 +17,8 @@ struct WorkspaceDetailView: View {
     @State private var dividerDragStartRatios: [CGFloat]?
     @State private var containerWidth: CGFloat = 0
     @State private var activitySyncTimer: Timer?
+    @State private var viewMode: WorkspaceViewMode = .terminal
+    @Environment(\.historyStore) private var historyStore
 
     var body: some View {
         VStack(spacing: 0) {
@@ -28,6 +30,7 @@ struct WorkspaceDetailView: View {
 
             WorkspaceToolbar(
                 workspace: workspace,
+                viewMode: $viewMode,
                 hasPanes: rootNode != nil,
                 onNewShell: { addShellTab() },
                 onNewClaude: { addClaudeTab(resume: false) },
@@ -49,36 +52,20 @@ struct WorkspaceDetailView: View {
                 Text("This will delete the workspace directory. Branch history is preserved in the repository.")
             }
 
-            if let node = rootNode {
-                PaneTreeView(
-                    node: node,
-                    focusedPaneID: focusedPaneID,
-                    isMaximized: isMaximized,
-                    maximizedPaneID: maximizedPaneID,
-                    workspacePath: workspace.path.path,
-                    onSelectTab: { paneID, tabID in selectTab(tabID, inPane: paneID) },
-                    onCloseTab: { paneID, tabID in closeTab(tabID, inPane: paneID) },
-                    onAddShell: { paneID in addShellTabToPane(paneID) },
-                    onAddClaude: { paneID in addClaudeTabToPane(paneID, resume: false) },
-                    onResumeClaude: { paneID in addClaudeTabToPane(paneID, resume: true) },
-                    onAddHistory: { paneID in addHistoryTabToPane(paneID) },
-                    onFocusPane: { paneID in focusedPaneID = paneID },
-                    onStartNewSession: { paneID in replaceDeadTabWithNewSession(inPane: paneID) },
-                    onDividerDrag: { index, delta in handleDividerDrag(index: index, delta: delta) },
-                    onDividerDragEnd: { resetDividerDrag() }
-                )
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(GeometryReader { geo in
-                    Color.clear.onAppear { containerWidth = geo.size.width }
-                        .onChange(of: geo.size.width) { _, new in containerWidth = new }
-                })
-            } else {
+            switch viewMode {
+            case .dashboard:
                 ContentUnavailableView(
-                    "No Active Session",
-                    systemImage: "terminal",
-                    description: Text("Start a new session or resume a previous one.")
+                    "Dashboard",
+                    systemImage: "square.grid.2x2",
+                    description: Text("Dashboard view coming soon.")
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+            case .terminal:
+                terminalContent
+
+            case .diffView:
+                diffViewContent
             }
         }
         .onAppear {
@@ -128,6 +115,79 @@ struct WorkspaceDetailView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .chatHistoryRequested)) { _ in
             addHistoryTab()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .viewModeDashboardRequested)) { _ in
+            viewMode = .dashboard
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .viewModeTerminalRequested)) { _ in
+            viewMode = .terminal
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .viewModeDiffRequested)) { _ in
+            viewMode = .diffView
+        }
+    }
+
+    // MARK: - View Mode Content
+
+    @ViewBuilder
+    private var terminalContent: some View {
+        if let node = rootNode {
+            PaneTreeView(
+                node: node,
+                focusedPaneID: focusedPaneID,
+                isMaximized: isMaximized,
+                maximizedPaneID: maximizedPaneID,
+                workspacePath: workspace.path.path,
+                onSelectTab: { paneID, tabID in selectTab(tabID, inPane: paneID) },
+                onCloseTab: { paneID, tabID in closeTab(tabID, inPane: paneID) },
+                onAddShell: { paneID in addShellTabToPane(paneID) },
+                onAddClaude: { paneID in addClaudeTabToPane(paneID, resume: false) },
+                onResumeClaude: { paneID in addClaudeTabToPane(paneID, resume: true) },
+                onAddHistory: { paneID in addHistoryTabToPane(paneID) },
+                onFocusPane: { paneID in focusedPaneID = paneID },
+                onStartNewSession: { paneID in replaceDeadTabWithNewSession(inPane: paneID) },
+                onDividerDrag: { index, delta in handleDividerDrag(index: index, delta: delta) },
+                onDividerDragEnd: { resetDividerDrag() }
+            )
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(GeometryReader { geo in
+                Color.clear.onAppear { containerWidth = geo.size.width }
+                    .onChange(of: geo.size.width) { _, new in containerWidth = new }
+            })
+        } else {
+            ContentUnavailableView(
+                "No Active Session",
+                systemImage: "terminal",
+                description: Text("Start a new session or resume a previous one.")
+            )
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    @ViewBuilder
+    private var diffViewContent: some View {
+        if let vcsProvider = manager.vcsProvider(for: workspace) {
+            let diffProvider = VCSDiffProvider(vcsProvider: vcsProvider)
+            let aiProvider: AIContextProvider = {
+                if let store = historyStore {
+                    return HistoryAIContextProvider(store: store)
+                }
+                return NoOpAIContextProvider()
+            }()
+            DiffView(
+                workspace: workspace,
+                diffProvider: diffProvider,
+                aiContextProvider: aiProvider,
+                renderer: WebDiffRenderer()
+            )
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+            ContentUnavailableView(
+                "No VCS Provider",
+                systemImage: "exclamationmark.triangle",
+                description: Text("Could not detect a version control system for this workspace.")
+            )
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 
@@ -716,6 +776,7 @@ struct WorkspaceDetailView: View {
 
 struct WorkspaceToolbar: View {
     let workspace: TempestWorkspace
+    @Binding var viewMode: WorkspaceViewMode
     let hasPanes: Bool
     let onNewShell: () -> Void
     let onNewClaude: () -> Void
@@ -733,6 +794,19 @@ struct WorkspaceToolbar: View {
                 .accessibilityIdentifier("workspace-title")
 
             StatusBadge(status: workspace.status)
+
+            Spacer()
+
+            // View mode segmented control
+            Picker(selection: $viewMode) {
+                ForEach(WorkspaceViewMode.allCases, id: \.self) { mode in
+                    Text(mode.label).tag(mode)
+                }
+            } label: {
+                EmptyView()
+            }
+            .pickerStyle(.segmented)
+            .frame(width: 260)
 
             Spacer()
 
