@@ -37,6 +37,10 @@ final class WorkspaceManager {
     // MARK: - Repo Management
 
     func addRepo(at path: URL) async throws {
+        let standardized = path.standardizedFileURL
+        guard !repos.contains(where: { $0.path.standardizedFileURL == standardized }) else {
+            return
+        }
         let provider = try VCSDetector.detect(for: path, config: self.config)
         let repo = SourceRepo(path: path)
         repos.append(repo)
