@@ -21,7 +21,7 @@ final class OpenPRCoordinator {
             try await pushGit(workspace: workspace)
         }
 
-        let prURL = try await createDraftPR(workspace: workspace, repo: repo)
+        let prURL = try await createDraftPR(workspace: workspace, repo: repo, bookmarkName: bookmarkName)
         return prURL
     }
 
@@ -67,7 +67,7 @@ final class OpenPRCoordinator {
 
     // MARK: - Private: Create PR
 
-    private func createDraftPR(workspace: TempestWorkspace, repo: SourceRepo) async throws -> String {
+    private func createDraftPR(workspace: TempestWorkspace, repo: SourceRepo, bookmarkName: String? = nil) async throws -> String {
         // Resolve GitHub remote
         let gitPath = try pathResolver.resolve(binary: "git", configuredPath: manager.config.gitPath)
         let remoteURL = try await runCommand(gitPath, args: ["remote", "get-url", "origin"], in: repo.path)
@@ -87,11 +87,17 @@ final class OpenPRCoordinator {
             throw TempestError.ghNotFound
         }
 
-        let prURL = try await runCommand(
-            ghPath,
-            args: ["pr", "create", "--draft", "--fill", "--repo", ownerRepo],
-            in: workspace.path
-        )
+        var args = ["pr", "create", "--draft", "--fill", "--repo", ownerRepo]
+
+        // For jj worktrees, specify the head branch explicitly since the worktree
+        // directory doesn't have a .git directory for gh to detect the current branch.
+        if let bookmark = bookmarkName {
+            args += ["--head", bookmark]
+        }
+
+        // Run gh from repo.path (which has .git) rather than the workspace path,
+        // since jj worktrees don't have a .git directory.
+        let prURL = try await runCommand(ghPath, args: args, in: repo.path)
         return prURL
     }
 
