@@ -20,17 +20,22 @@ final class HistoryStore: @unchecked Sendable {
 
     private let cache: HistoryMetadataCache
     private let searcher: RipgrepSearcher
+    private let claudeDir: URL
     private var timer: Timer?
 
     var isSearchAvailable: Bool { searcher.isAvailable }
 
     init(claudeDir: URL? = nil, cacheFileURL: URL? = nil) {
+        self.claudeDir = claudeDir ?? FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent(".claude")
         self.cache = HistoryMetadataCache(claudeDir: claudeDir, cacheFileURL: cacheFileURL)
         self.searcher = RipgrepSearcher(claudeDir: claudeDir)
     }
 
     /// Test-only initializer with explicit dependencies.
     init(cache: HistoryMetadataCache, searcher: RipgrepSearcher) {
+        self.claudeDir = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent(".claude")
         self.cache = cache
         self.searcher = searcher
     }
@@ -68,7 +73,12 @@ final class HistoryStore: @unchecked Sendable {
     // MARK: - Messages
 
     func messages(forSession sessionId: String) async -> [SessionMessage] {
-        guard let fileURL = cache.filePath(forSessionId: sessionId) else {
+        let fileURL: URL
+        if let cachedURL = cache.filePath(forSessionId: sessionId) {
+            fileURL = cachedURL
+        } else if let foundURL = findSessionFile(sessionId) {
+            fileURL = foundURL
+        } else {
             return []
         }
 
@@ -118,6 +128,19 @@ final class HistoryStore: @unchecked Sendable {
                     modifiedAt: cached.modifiedAt,
                     gitBranch: cached.gitBranch
                 ))
+            } else {
+                // Cache not yet loaded — derive session info from the file path.
+                let fileURL = URL(fileURLWithPath: path)
+                let sessionId = fileURL.deletingPathExtension().lastPathComponent
+                let projectPath = fileURL.deletingLastPathComponent().lastPathComponent
+                summaries.append(SessionSummary(
+                    id: sessionId,
+                    projectPath: projectPath,
+                    firstPrompt: nil,
+                    createdAt: nil,
+                    modifiedAt: nil,
+                    gitBranch: nil
+                ))
             }
         }
 
@@ -160,5 +183,31 @@ final class HistoryStore: @unchecked Sendable {
 
     static func encodePath(_ path: String) -> String {
         path.replacingOccurrences(of: "/", with: "-")
+    }
+
+    // MARK: - Private
+
+    /// Fallback file lookup when the cache hasn't been loaded yet.
+    /// Searches all project directories for a matching session JSONL file.
+    private func findSessionFile(_ sessionId: String) -> URL? {
+        let projectsDir = claudeDir.appendingPathComponent("projects")
+        let fm = FileManager.default
+
+        guard let dirs = try? fm.contentsOfDirectory(
+            at: projectsDir,
+            includingPropertiesForKeys: nil,
+            options: .skipsHiddenFiles
+        ) else {
+            return nil
+        }
+
+        let targetName = "\(sessionId).jsonl"
+        for dir in dirs {
+            let candidate = dir.appendingPathComponent(targetName)
+            if fm.fileExists(atPath: candidate.path) {
+                return candidate
+            }
+        }
+        return nil
     }
 }

@@ -87,8 +87,11 @@ final class HistoryAIContextProvider: AIContextProvider, @unchecked Sendable {
     // MARK: - Private
 
     private func searchScope(for workspace: TempestWorkspace) -> SearchScope {
-        let encodedPath = HistoryStore.encodePath(workspace.path.path)
-        return .project(path: encodedPath)
+        // Search across all projects, not just the current workspace.
+        // In a jj workflow, files are often created in one workspace and
+        // merged into others. The edit history lives in the original
+        // workspace's project directory, not the current one.
+        return .allProjects
     }
 
     private func extractFileChanges(from messages: [SessionMessage], filePath: String) -> [FileChangeEvent] {
