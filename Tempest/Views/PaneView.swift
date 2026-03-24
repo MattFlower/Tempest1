@@ -169,7 +169,7 @@ struct PaneView: View {
         return Button(action: { onSelectTab(tab.id) }) {
             HStack(spacing: 4) {
                 Circle()
-                    .fill(tab.isAlive ? .green : .yellow)
+                    .fill(tabIndicatorColor(tab: tab))
                     .frame(width: 5, height: 5)
 
                 Text(tab.label)
@@ -198,5 +198,16 @@ struct PaneView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+
+    private func tabIndicatorColor(tab: PaneTab) -> Color {
+        if let state = tab.activityState {
+            switch state {
+            case .working: return .green
+            case .needsInput: return .red
+            case .idle: return .gray
+            }
+        }
+        return tab.isAlive ? .green : .yellow
     }
 }

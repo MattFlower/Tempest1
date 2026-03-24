@@ -114,7 +114,8 @@ struct StatusDot: View {
     private var color: Color {
         switch status {
         case .idle: return .gray
-        case .running: return .green
+        case .working: return .green
+        case .needsInput: return .red
         case .exited: return .yellow
         case .error: return .red
         }

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ContentView: View {
     @State var manager: WorkspaceManager
+    let activityTracker: SessionActivityTracker
 
     var body: some View {
         NavigationSplitView {
@@ -14,7 +15,7 @@ struct ContentView: View {
                     let isSelected = workspace.id == manager.selectedWorkspaceID
                     let hasState = manager.paneStates[workspace.path.path] != nil
                     if isSelected || hasState {
-                        WorkspaceDetailView(workspace: workspace, manager: manager)
+                        WorkspaceDetailView(workspace: workspace, manager: manager, activityTracker: activityTracker)
                             .id(workspace.id)
                             .opacity(isSelected ? 1 : 0)
                             .allowsHitTesting(isSelected)

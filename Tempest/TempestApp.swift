@@ -21,6 +21,7 @@ extension Notification.Name {
 /// Disable automatic key view loop so Tab/Shift+Tab reach the terminal.
 class AppDelegate: NSObject, NSApplicationDelegate {
     var sessionStateManager: SessionStateManager?
+    var hookListener: HookEventListener?
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         // Don't auto-terminate during unit tests — the window is hidden but the host process must stay alive
@@ -31,6 +32,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         sessionStateManager?.saveCurrentState()
+        hookListener?.stop()
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -63,6 +65,8 @@ struct TempestApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     @State private var manager = WorkspaceManager()
     @State private var sessionStateManager = SessionStateManager()
+    @State private var hookListener = HookEventListener(socketPath: HookSettingsBuilder.socketPath)
+    @State private var activityTracker = SessionActivityTracker()
     @State private var showOnboarding = false
     @State private var historyStore: HistoryStore?
 
@@ -77,7 +81,7 @@ struct TempestApp: App {
                 // Don't show UI when running unit tests — they only need the host process
                 Color.clear.frame(width: 0, height: 0)
             } else {
-                ContentView(manager: manager)
+                ContentView(manager: manager, activityTracker: activityTracker)
                 .environment(\.historyStore, historyStore)
                 .sheet(isPresented: $showOnboarding) {
                     OnboardingSheet(manager: manager) {
@@ -128,8 +132,19 @@ struct TempestApp: App {
                         sessionStateManager.saveCurrentState()
                     }
 
-                    // Connect to AppDelegate for save-on-quit
+                    // Start hook event listener for activity tracking
+                    do {
+                        try hookListener.start { [activityTracker] event in
+                            activityTracker.handleEvent(event)
+                        }
+                        activityTracker.startCleanupTimer()
+                    } catch {
+                        print("Warning: HookEventListener failed to start: \(error)")
+                    }
+
+                    // Connect to AppDelegate for save-on-quit and cleanup
                     appDelegate.sessionStateManager = sessionStateManager
+                    appDelegate.hookListener = hookListener
                 }
             }
         }

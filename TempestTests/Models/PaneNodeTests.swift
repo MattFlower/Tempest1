@@ -295,7 +295,7 @@ final class PaneNodeTests: XCTestCase {
         let pane = makePane(tabs: [tab])
         let node = PaneNode.leaf(pane)
 
-        XCTAssertEqual(node.derivedWorkspaceStatus, .running)
+        XCTAssertEqual(node.derivedWorkspaceStatus, .working)
     }
 
     func testDerivedStatusExitedWithDeadClaude() {
@@ -334,7 +334,7 @@ final class PaneNodeTests: XCTestCase {
             ratios: [0.5, 0.5]
         )
 
-        XCTAssertEqual(node.derivedWorkspaceStatus, .running)
+        XCTAssertEqual(node.derivedWorkspaceStatus, .working)
     }
 
     func testDerivedStatusExitedWhenAllClaudeDead() {
@@ -445,5 +445,53 @@ final class PaneNodeTests: XCTestCase {
         let pane = Pane(tabs: [historyTab], selectedTabID: historyTab.id)
         let node = PaneNode.leaf(pane)
         XCTAssertEqual(node.derivedWorkspaceStatus, .idle, "History viewer tabs should not affect workspace status")
+    }
+
+    // MARK: - Activity-Aware Derived Status
+
+    func testDerivedStatusWorkingFromActivityState() {
+        var tab = makeTab(kind: .claude, label: "Claude", isAlive: true)
+        tab.activityState = .working
+        let pane = makePane(tabs: [tab])
+        let node = PaneNode.leaf(pane)
+        XCTAssertEqual(node.derivedWorkspaceStatus, .working)
+    }
+
+    func testDerivedStatusNeedsInputFromActivityState() {
+        var tab = makeTab(kind: .claude, label: "Claude", isAlive: true)
+        tab.activityState = .needsInput
+        let pane = makePane(tabs: [tab])
+        let node = PaneNode.leaf(pane)
+        XCTAssertEqual(node.derivedWorkspaceStatus, .needsInput)
+    }
+
+    func testDerivedStatusIdleFromActivityState() {
+        var tab = makeTab(kind: .claude, label: "Claude", isAlive: true)
+        tab.activityState = .idle
+        let pane = makePane(tabs: [tab])
+        let node = PaneNode.leaf(pane)
+        XCTAssertEqual(node.derivedWorkspaceStatus, .idle)
+    }
+
+    func testDerivedStatusAggregatesMultipleActivityStates() {
+        var tab1 = makeTab(kind: .claude, label: "Claude 1", isAlive: true)
+        tab1.activityState = .working
+        var tab2 = makeTab(kind: .claude, label: "Claude 2", isAlive: true)
+        tab2.activityState = .needsInput
+        let pane1 = makePane(tabs: [tab1])
+        let pane2 = makePane(tabs: [tab2])
+        let node = PaneNode.split(
+            id: UUID(),
+            children: [.leaf(pane1), .leaf(pane2)],
+            ratios: [0.5, 0.5]
+        )
+        XCTAssertEqual(node.derivedWorkspaceStatus, .needsInput)
+    }
+
+    func testDerivedStatusFallsBackToWorkingWithoutActivityState() {
+        let tab = makeTab(kind: .claude, label: "Claude", isAlive: true)
+        let pane = makePane(tabs: [tab])
+        let node = PaneNode.leaf(pane)
+        XCTAssertEqual(node.derivedWorkspaceStatus, .working)
     }
 }

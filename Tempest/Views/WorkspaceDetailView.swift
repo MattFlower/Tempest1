@@ -4,6 +4,7 @@ import GhosttyTerminal
 struct WorkspaceDetailView: View {
     let workspace: TempestWorkspace
     @Bindable var manager: WorkspaceManager
+    let activityTracker: SessionActivityTracker
     @State private var rootNode: PaneNode?
     @State private var focusedPaneID: UUID?
     @State private var isMaximized: Bool = false
@@ -15,6 +16,7 @@ struct WorkspaceDetailView: View {
     @State private var shellCounter = 0
     @State private var dividerDragStartRatios: [CGFloat]?
     @State private var containerWidth: CGFloat = 0
+    @State private var activitySyncTimer: Timer?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -82,6 +84,11 @@ struct WorkspaceDetailView: View {
         .onAppear {
             sessionManager = SessionManager(config: manager.config)
             restoreSavedState()
+            startActivitySyncTimer()
+        }
+        .onDisappear {
+            activitySyncTimer?.invalidate()
+            activitySyncTimer = nil
         }
         .onReceive(NotificationCenter.default.publisher(for: .splitPaneRequested)) { _ in
             splitFocusedPane()
@@ -147,13 +154,14 @@ struct WorkspaceDetailView: View {
         guard let sm = sessionManager else { return }
         do {
             claudeCounter += 1
-            let state = resume
-                ? try sm.createResumeSession(in: workspace.path)
-                : try sm.createNewSession(in: workspace.path)
+            let (state, settingsPath) = resume
+                ? try sm.createResumeHookedSession(in: workspace.path)
+                : try sm.createNewHookedSession(in: workspace.path)
             let label = resume
                 ? (claudeCounter == 1 ? "Resume" : "Resume \(claudeCounter)")
                 : (claudeCounter == 1 ? "Claude" : "Claude \(claudeCounter)")
-            let tab = PaneTab(terminalState: state, kind: .claude, label: label)
+            var tab = PaneTab(terminalState: state, kind: .claude, label: label)
+            tab.settingsFilePath = settingsPath
 
             state.onClose = { [tabID = tab.id] _ in
                 markTabExited(tabID)
@@ -281,6 +289,11 @@ struct WorkspaceDetailView: View {
     private func closeTab(_ tabID: UUID, inPane paneID: UUID) {
         guard let node = rootNode else { return }
         guard let pane = node.findPane(id: paneID) else { return }
+
+        // Clean up hook settings file for this tab
+        if let tab = pane.tabs.first(where: { $0.id == tabID }) {
+            sessionManager?.cleanupSettingsFile(at: tab.settingsFilePath)
+        }
 
         if pane.tabs.count <= 1 {
             rootNode = node.removingPane(id: paneID)
@@ -568,13 +581,15 @@ struct WorkspaceDetailView: View {
     private func restoreClaudeTab(_ state: PaneTabState, sessionManager sm: SessionManager) -> PaneTab? {
         do {
             let termState: TerminalViewState
+            let settingsPath: String
             if let sessionID = state.sessionID {
-                termState = try sm.createResumeSessionByID(sessionID, in: workspace.path)
+                (termState, settingsPath) = try sm.createResumeHookedSessionByID(sessionID, in: workspace.path)
             } else {
-                termState = try sm.createResumeSession(in: workspace.path)
+                (termState, settingsPath) = try sm.createResumeHookedSession(in: workspace.path)
             }
             claudeCounter += 1
-            let tab = PaneTab(terminalState: termState, kind: .claude, label: state.label)
+            var tab = PaneTab(terminalState: termState, kind: .claude, label: state.label)
+            tab.settingsFilePath = settingsPath
             termState.onClose = { [tabID = tab.id] _ in
                 replaceFailedResumeTab(tabID)
             }
@@ -598,8 +613,9 @@ struct WorkspaceDetailView: View {
             if let tab = pane.tabs.first(where: { $0.id == tabID }) {
                 // Replace with a fresh Claude session in the same pane
                 do {
-                    let newTermState = try sm.createNewSession(in: workspace.path)
-                    let newTab = PaneTab(terminalState: newTermState, kind: .claude, label: tab.label)
+                    let (newTermState, settingsPath) = try sm.createNewHookedSession(in: workspace.path)
+                    var newTab = PaneTab(terminalState: newTermState, kind: .claude, label: tab.label)
+                    newTab.settingsFilePath = settingsPath
                     newTermState.onClose = { [newTabID = newTab.id] _ in
                         markTabExited(newTabID)
                     }
@@ -627,6 +643,53 @@ struct WorkspaceDetailView: View {
             markTabExited(tabID)
         }
         return tab
+    }
+
+    // MARK: - Activity State Sync
+
+    private func startActivitySyncTimer() {
+        activitySyncTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { _ in
+            Task { @MainActor in
+                syncActivityStates()
+            }
+        }
+    }
+
+    private func syncActivityStates() {
+        guard let node = rootNode else { return }
+
+        let workspacePath = workspace.path.standardizedFileURL.path
+        let workspacePIDs = activityTracker.pids(forCWD: workspacePath)
+        guard !workspacePIDs.isEmpty else { return }
+
+        let aggregateState = activityTracker.aggregateState(for: workspacePIDs)
+
+        var newNode = node
+        var updated = false
+        for pane in node.allPanes {
+            for tab in pane.tabs where tab.kind == .claude && tab.isAlive {
+                let tabState: ActivityState?
+                if let pid = tab.processID {
+                    tabState = activityTracker.activityState(for: pid)
+                } else {
+                    tabState = aggregateState
+                }
+
+                if let state = tabState, tab.activityState != state {
+                    newNode = newNode.updatingPane(id: pane.id) { p in
+                        if let idx = p.tabs.firstIndex(where: { $0.id == tab.id }) {
+                            p.tabs[idx].activityState = state
+                        }
+                    }
+                    updated = true
+                }
+            }
+        }
+        if updated {
+            rootNode = newNode
+            updateWorkspaceStatus()
+            syncPaneStateToManager()
+        }
     }
 
     // MARK: - Status & Archive
@@ -728,7 +791,8 @@ struct StatusBadge: View {
     private var label: String {
         switch status {
         case .idle: return "IDLE"
-        case .running: return "RUNNING"
+        case .working: return "WORKING"
+        case .needsInput: return "NEEDS INPUT"
         case .exited: return "EXITED"
         case .error: return "ERROR"
         }
@@ -737,7 +801,8 @@ struct StatusBadge: View {
     private var color: Color {
         switch status {
         case .idle: return .gray
-        case .running: return .green
+        case .working: return .green
+        case .needsInput: return .red
         case .exited: return .yellow
         case .error: return .red
         }

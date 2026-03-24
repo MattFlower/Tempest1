@@ -14,14 +14,18 @@ struct PaneTab: Identifiable {
     let label: String
     var isAlive: Bool
     var processID: pid_t?
+    var activityState: ActivityState?
+    var settingsFilePath: String?
 
-    init(id: UUID = UUID(), terminalState: TerminalViewState? = nil, kind: PaneTabKind, label: String, isAlive: Bool = true, processID: pid_t? = nil) {
+    init(id: UUID = UUID(), terminalState: TerminalViewState? = nil, kind: PaneTabKind, label: String, isAlive: Bool = true, processID: pid_t? = nil, activityState: ActivityState? = nil, settingsFilePath: String? = nil) {
         self.id = id
         self.terminalState = terminalState
         self.kind = kind
         self.label = label
         self.isAlive = isAlive
         self.processID = processID
+        self.activityState = activityState
+        self.settingsFilePath = settingsFilePath
     }
 }
 
@@ -209,10 +213,6 @@ extension PaneNode {
 
 extension PaneNode {
 
-    /// Derive workspace status from Claude tabs only:
-    /// - `.running` if any live Claude tab
-    /// - `.exited` if Claude tabs exist but all dead
-    /// - `.idle` if no Claude tabs
     var derivedWorkspaceStatus: WorkspaceStatus {
         let panes = allPanes
         let allTabs = panes.flatMap { $0.tabs }
@@ -222,8 +222,21 @@ extension PaneNode {
             return .idle
         }
 
+        // Use activity states if available on any live tab
+        let liveClaudeTabs = claudeTabs.filter { $0.isAlive }
+        let activityStates = liveClaudeTabs.compactMap { $0.activityState }
+
+        if let mostUrgent = activityStates.min() {
+            switch mostUrgent {
+            case .needsInput: return .needsInput
+            case .working: return .working
+            case .idle: return .idle
+            }
+        }
+
+        // Fallback to existing isAlive-based logic
         if claudeTabs.contains(where: { $0.isAlive }) {
-            return .running
+            return .working
         }
 
         return .exited

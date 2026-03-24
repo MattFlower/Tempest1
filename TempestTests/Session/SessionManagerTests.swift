@@ -50,4 +50,52 @@ final class SessionManagerTests: XCTestCase {
         let state = sm.createShellSession(in: URL(fileURLWithPath: "/tmp/test"))
         XCTAssertNotNil(state)
     }
+
+    func testBuildCommandWithSettingsPath() {
+        var config = AppConfig()
+        config.claudeArgs = ["--dangerously-skip-permissions"]
+        let sm = SessionManager(config: config)
+        let cmd = sm.buildCommandString(
+            claudePath: "/usr/local/bin/claude",
+            resume: false,
+            settingsPath: "/tmp/tempest-hooks-abc.json"
+        )
+        XCTAssertEqual(cmd, "/usr/local/bin/claude --settings /tmp/tempest-hooks-abc.json --dangerously-skip-permissions")
+    }
+
+    func testBuildCommandResumeWithSettingsPath() {
+        var config = AppConfig()
+        config.claudeArgs = []
+        let sm = SessionManager(config: config)
+        let cmd = sm.buildCommandString(
+            claudePath: "/usr/local/bin/claude",
+            resume: true,
+            settingsPath: "/tmp/tempest-hooks-abc.json"
+        )
+        XCTAssertEqual(cmd, "/usr/local/bin/claude -c --settings /tmp/tempest-hooks-abc.json")
+    }
+
+    func testBuildCommandResumeByIDWithSettingsPath() {
+        var config = AppConfig()
+        config.claudeArgs = ["--dangerously-skip-permissions"]
+        let sm = SessionManager(config: config)
+        let cmd = sm.buildCommandString(
+            claudePath: "/usr/local/bin/claude",
+            resumeSessionID: "abc-123",
+            settingsPath: "/tmp/tempest-hooks-abc.json"
+        )
+        XCTAssertEqual(cmd, "/usr/local/bin/claude --resume abc-123 --settings /tmp/tempest-hooks-abc.json --dangerously-skip-permissions")
+    }
+
+    func testBuildCommandWithoutSettingsPath() {
+        var config = AppConfig()
+        config.claudeArgs = ["--dangerously-skip-permissions"]
+        let sm = SessionManager(config: config)
+        let cmd = sm.buildCommandString(
+            claudePath: "/usr/local/bin/claude",
+            resume: false,
+            settingsPath: nil
+        )
+        XCTAssertEqual(cmd, "/usr/local/bin/claude --dangerously-skip-permissions")
+    }
 }

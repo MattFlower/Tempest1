@@ -49,21 +49,67 @@ final class SessionManager {
 
     // MARK: - Internal (testable)
 
-    nonisolated func buildCommandString(claudePath: String, resume: Bool) -> String {
+    nonisolated func buildCommandString(claudePath: String, resume: Bool, settingsPath: String? = nil) -> String {
         var parts = [claudePath]
         if resume {
             parts.append("-c")
+        }
+        if let settingsPath {
+            parts.append("--settings")
+            parts.append(settingsPath)
         }
         parts.append(contentsOf: config.claudeArgs)
         return parts.joined(separator: " ")
     }
 
-    nonisolated func buildCommandString(claudePath: String, resumeSessionID: String) -> String {
+    nonisolated func buildCommandString(claudePath: String, resumeSessionID: String, settingsPath: String? = nil) -> String {
         var parts = [claudePath]
         parts.append("--resume")
         parts.append(resumeSessionID)
+        if let settingsPath {
+            parts.append("--settings")
+            parts.append(settingsPath)
+        }
         parts.append(contentsOf: config.claudeArgs)
         return parts.joined(separator: " ")
+    }
+
+    /// Create a new session with hook settings injected. Returns terminal state and settings file path.
+    func createNewHookedSession(in workspacePath: URL) throws -> (TerminalViewState, String) {
+        let claudePath = try pathResolver.resolve(binary: "claude", configuredPath: config.claudePath)
+        let settingsPath = HookSettingsBuilder.writeSettingsFile(
+            hookBinaryPath: HookSettingsBuilder.hookBinaryPath,
+            socketPath: HookSettingsBuilder.socketPath
+        )
+        let command = buildCommandString(claudePath: claudePath, resume: false, settingsPath: settingsPath)
+        return (makeTerminalState(command: command, workingDirectory: workspacePath.path), settingsPath)
+    }
+
+    /// Resume last session with hook settings injected.
+    func createResumeHookedSession(in workspacePath: URL) throws -> (TerminalViewState, String) {
+        let claudePath = try pathResolver.resolve(binary: "claude", configuredPath: config.claudePath)
+        let settingsPath = HookSettingsBuilder.writeSettingsFile(
+            hookBinaryPath: HookSettingsBuilder.hookBinaryPath,
+            socketPath: HookSettingsBuilder.socketPath
+        )
+        let command = buildCommandString(claudePath: claudePath, resume: true, settingsPath: settingsPath)
+        return (makeTerminalState(command: command, workingDirectory: workspacePath.path), settingsPath)
+    }
+
+    /// Resume specific session by ID with hook settings injected.
+    func createResumeHookedSessionByID(_ sessionID: String, in workspacePath: URL) throws -> (TerminalViewState, String) {
+        let claudePath = try pathResolver.resolve(binary: "claude", configuredPath: config.claudePath)
+        let settingsPath = HookSettingsBuilder.writeSettingsFile(
+            hookBinaryPath: HookSettingsBuilder.hookBinaryPath,
+            socketPath: HookSettingsBuilder.socketPath
+        )
+        let command = buildCommandString(claudePath: claudePath, resumeSessionID: sessionID, settingsPath: settingsPath)
+        return (makeTerminalState(command: command, workingDirectory: workspacePath.path), settingsPath)
+    }
+
+    func cleanupSettingsFile(at path: String?) {
+        guard let path else { return }
+        HookSettingsBuilder.cleanupSettingsFile(at: path)
     }
 
     // MARK: - Private
