@@ -20,6 +20,11 @@ struct WorkspaceDetailView: View {
     @State private var viewMode: WorkspaceViewMode = .terminal
     @Environment(\.historyStore) private var historyStore
 
+    /// Only the selected workspace should respond to global keyboard shortcuts.
+    private var isSelected: Bool {
+        manager.selectedWorkspaceID == workspace.id
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             if let error = errorMessage {
@@ -84,51 +89,67 @@ struct WorkspaceDetailView: View {
             activitySyncTimer = nil
         }
         .onReceive(NotificationCenter.default.publisher(for: .splitPaneRequested)) { _ in
+            guard isSelected else { return }
             splitFocusedPane()
         }
         .onReceive(NotificationCenter.default.publisher(for: .newShellRequested)) { _ in
+            guard isSelected else { return }
             addShellTab()
         }
         .onReceive(NotificationCenter.default.publisher(for: .newSessionRequested)) { _ in
+            guard isSelected else { return }
             addClaudeTab(resume: false)
         }
         .onReceive(NotificationCenter.default.publisher(for: .focusNextPaneRequested)) { _ in
+            guard isSelected else { return }
             focusNextPane()
         }
         .onReceive(NotificationCenter.default.publisher(for: .focusPreviousPaneRequested)) { _ in
+            guard isSelected else { return }
             focusPreviousPane()
         }
         .onReceive(NotificationCenter.default.publisher(for: .toggleMaximizePaneRequested)) { _ in
+            guard isSelected else { return }
             toggleMaximize()
         }
         .onReceive(NotificationCenter.default.publisher(for: .resetPaneSizesRequested)) { _ in
+            guard isSelected else { return }
             resetRatios()
         }
         .onReceive(NotificationCenter.default.publisher(for: .closeTabRequested)) { _ in
+            guard isSelected else { return }
             closeSelectedTabInFocusedPane()
         }
         .onReceive(NotificationCenter.default.publisher(for: .resizePaneLeftRequested)) { _ in
+            guard isSelected else { return }
             resizeFocused(direction: -1)
         }
         .onReceive(NotificationCenter.default.publisher(for: .resizePaneRightRequested)) { _ in
+            guard isSelected else { return }
             resizeFocused(direction: 1)
         }
         .onReceive(NotificationCenter.default.publisher(for: .focusPaneLeftRequested)) { _ in
+            guard isSelected else { return }
             focusPreviousPane()
         }
         .onReceive(NotificationCenter.default.publisher(for: .focusPaneRightRequested)) { _ in
+            guard isSelected else { return }
             focusNextPane()
         }
         .onReceive(NotificationCenter.default.publisher(for: .chatHistoryRequested)) { _ in
+            guard isSelected else { return }
             addHistoryTab()
         }
         .onReceive(NotificationCenter.default.publisher(for: .viewModeDashboardRequested)) { _ in
+            guard isSelected else { return }
             viewMode = .dashboard
         }
         .onReceive(NotificationCenter.default.publisher(for: .viewModeTerminalRequested)) { _ in
+            guard isSelected else { return }
             viewMode = .terminal
         }
         .onReceive(NotificationCenter.default.publisher(for: .viewModeDiffRequested)) { _ in
+            guard isSelected else { return }
             viewMode = .diffView
         }
     }
