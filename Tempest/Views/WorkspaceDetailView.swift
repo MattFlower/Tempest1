@@ -52,20 +52,26 @@ struct WorkspaceDetailView: View {
                 Text("This will delete the workspace directory. Branch history is preserved in the repository.")
             }
 
-            switch viewMode {
-            case .dashboard:
-                ContentUnavailableView(
-                    "Dashboard",
-                    systemImage: "square.grid.2x2",
-                    description: Text("Dashboard view coming soon.")
-                )
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-            case .terminal:
+            // ZStack keeps terminal views alive across view mode switches.
+            // Without this, switching to diff view destroys terminals and
+            // switching back recreates them (same pattern as PaneView tab switching).
+            ZStack {
                 terminalContent
+                    .opacity(viewMode == .terminal ? 1 : 0)
+                    .allowsHitTesting(viewMode == .terminal)
 
-            case .diffView:
-                diffViewContent
+                if viewMode == .dashboard {
+                    ContentUnavailableView(
+                        "Dashboard",
+                        systemImage: "square.grid.2x2",
+                        description: Text("Dashboard view coming soon.")
+                    )
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+
+                if viewMode == .diffView {
+                    diffViewContent
+                }
             }
         }
         .onAppear {

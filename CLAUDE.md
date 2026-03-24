@@ -24,3 +24,13 @@ Any non-app target that produces a binary bundled into Tempest.app **must** have
 ### After any change to project.yml
 Always run `xcodegen generate` to regenerate the Xcode project, then verify releases
 still work with `just release`.
+
+## Terminal View Lifecycle
+
+Terminal views (ghostty `TerminalViewState`) are expensive stateful objects — removing them
+from the SwiftUI hierarchy destroys the terminal session. **Never use `if`/`switch` to
+conditionally show or hide a view subtree that contains terminals.** Instead, keep terminals
+in the hierarchy and toggle `opacity(0)` + `allowsHitTesting(false)` to hide them.
+
+See `PaneView.swift` (tab switching) and `WorkspaceDetailView.swift` (view mode switching)
+for the correct ZStack + opacity pattern. This bug has been reintroduced multiple times.
