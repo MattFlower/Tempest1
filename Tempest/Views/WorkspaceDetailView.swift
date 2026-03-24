@@ -35,7 +35,6 @@ struct WorkspaceDetailView: View {
 
             WorkspaceToolbar(
                 workspace: workspace,
-                viewMode: $viewMode,
                 hasPanes: rootNode != nil,
                 onNewShell: { addShellTab() },
                 onNewClaude: { addClaudeTab(resume: false) },
@@ -77,6 +76,9 @@ struct WorkspaceDetailView: View {
                 if viewMode == .diffView {
                     diffViewContent
                 }
+            }
+            .toolbar {
+                viewModeToolbar
             }
 
         }
@@ -152,6 +154,25 @@ struct WorkspaceDetailView: View {
         .onReceive(NotificationCenter.default.publisher(for: .viewModeDiffRequested)) { _ in
             guard isSelected else { return }
             viewMode = .diffView
+        }
+    }
+
+    // MARK: - Toolbar
+
+    @ToolbarContentBuilder
+    private var viewModeToolbar: some ToolbarContent {
+        if isSelected {
+            ToolbarItem(placement: .principal) {
+                Picker(selection: $viewMode) {
+                    ForEach(WorkspaceViewMode.allCases, id: \.self) { mode in
+                        Text(mode.label).tag(mode)
+                    }
+                } label: {
+                    EmptyView()
+                }
+                .pickerStyle(.segmented)
+                .frame(width: 260)
+            }
         }
     }
 
@@ -804,7 +825,6 @@ struct WorkspaceDetailView: View {
 
 struct WorkspaceToolbar: View {
     let workspace: TempestWorkspace
-    @Binding var viewMode: WorkspaceViewMode
     let hasPanes: Bool
     let onNewShell: () -> Void
     let onNewClaude: () -> Void
@@ -822,19 +842,6 @@ struct WorkspaceToolbar: View {
                 .accessibilityIdentifier("workspace-title")
 
             StatusBadge(status: workspace.status)
-
-            Spacer()
-
-            // View mode segmented control
-            Picker(selection: $viewMode) {
-                ForEach(WorkspaceViewMode.allCases, id: \.self) { mode in
-                    Text(mode.label).tag(mode)
-                }
-            } label: {
-                EmptyView()
-            }
-            .pickerStyle(.segmented)
-            .frame(width: 260)
 
             Spacer()
 
