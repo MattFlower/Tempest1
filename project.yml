@@ -30,6 +30,8 @@ targets:
         MACOSX_DEPLOYMENT_TARGET: "14.0"
         SWIFT_VERSION: "6.0"
         CODE_SIGN_ENTITLEMENTS: Tempest/Tempest.entitlements
+        CODE_SIGN_IDENTITY: "Apple Development"
+        CODE_SIGN_STYLE: Automatic
         DEVELOPMENT_TEAM: 24P9P34MKT
         ENABLE_HARDENED_RUNTIME: YES
         GENERATE_INFOPLIST_FILE: YES
@@ -49,6 +51,8 @@ targets:
         SWIFT_VERSION: "6.0"
         MACOSX_DEPLOYMENT_TARGET: "14.0"
         PRODUCT_NAME: tempest-hook
+        SKIP_INSTALL: YES
+        ENABLE_HARDENED_RUNTIME: YES
 
   TempestTests:
     type: bundle.unit-test
