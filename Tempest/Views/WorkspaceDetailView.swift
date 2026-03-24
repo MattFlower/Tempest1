@@ -78,6 +78,7 @@ struct WorkspaceDetailView: View {
                     diffViewContent
                 }
             }
+
         }
         .onAppear {
             sessionManager = SessionManager(config: manager.config)

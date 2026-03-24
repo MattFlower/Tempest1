@@ -72,6 +72,7 @@ struct TempestApp: App {
     @State private var activityTracker = SessionActivityTracker()
     @State private var showOnboarding = false
     @State private var historyStore: HistoryStore?
+    @State private var usageService = UsageService()
 
     private static let isUnitTesting: Bool = {
         NSClassFromString("XCTestCase") != nil
@@ -86,6 +87,7 @@ struct TempestApp: App {
             } else {
                 ContentView(manager: manager, activityTracker: activityTracker)
                 .environment(\.historyStore, historyStore)
+                .environment(\.usageService, usageService)
                 .sheet(isPresented: $showOnboarding) {
                     OnboardingSheet(manager: manager) {
                         showOnboarding = false
