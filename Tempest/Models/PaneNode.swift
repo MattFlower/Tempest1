@@ -7,6 +7,7 @@ enum PaneTabKind {
     case historyViewer
     case browser
     case markdownViewer
+    case editor
 }
 
 struct PaneTab: Identifiable {

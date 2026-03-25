@@ -22,8 +22,7 @@ struct WorkspaceDetailView: View {
     @State private var containerWidth: CGFloat = 0
     @State private var activitySyncTimer: Timer?
     @State private var viewMode: WorkspaceViewMode = .terminal
-    @State private var showMarkdownQuickOpen = false
-    @State private var showCommandPalette = false
+    @State private var paletteMode: PaletteMode?
     @State private var showPRReview = false
     @Environment(\.historyStore) private var historyStore
 
@@ -76,16 +75,32 @@ struct WorkspaceDetailView: View {
                 viewModeToolbar
             }
             .overlay {
-                if showCommandPalette {
+                if let mode = paletteMode {
                     Color.clear
                         .contentShape(Rectangle())
-                        .onTapGesture { showCommandPalette = false }
+                        .onTapGesture { paletteMode = nil }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .overlay {
-                            CommandPaletteView(
-                                commands: buildCommands(),
-                                onDismiss: { showCommandPalette = false }
-                            )
+                            switch mode {
+                            case .commands:
+                                CommandPaletteView(
+                                    commands: buildCommands(),
+                                    onDismiss: { paletteMode = nil }
+                                )
+                            case .files:
+                                CommandPaletteView(
+                                    workspacePath: workspace.path,
+                                    onOpenInTab: { filePath in
+                                        paletteMode = nil
+                                        openFileInTab(filePath)
+                                    },
+                                    onOpenInPane: { filePath in
+                                        paletteMode = nil
+                                        openFileInPane(filePath)
+                                    },
+                                    onDismiss: { paletteMode = nil }
+                                )
+                            }
                         }
                 }
             }
@@ -109,9 +124,9 @@ struct WorkspaceDetailView: View {
                 guard isSelected else { return }
                 addHistoryTab()
             }
-            .onReceive(NotificationCenter.default.publisher(for: .markdownOpenRequested)) { _ in
+            .onReceive(NotificationCenter.default.publisher(for: .fileOpenRequested)) { _ in
                 guard isSelected else { return }
-                showMarkdownQuickOpen = true
+                paletteMode = .files
             }
             .onReceive(NotificationCenter.default.publisher(for: .newBrowserRequested)) { _ in
                 guard isSelected else { return }
@@ -182,7 +197,7 @@ struct WorkspaceDetailView: View {
             }
             .onReceive(NotificationCenter.default.publisher(for: .commandPaletteRequested)) { _ in
                 guard isSelected else { return }
-                showCommandPalette.toggle()
+                paletteMode = paletteMode == .commands ? nil : .commands
             }
             .onReceive(NotificationCenter.default.publisher(for: .prReviewRequested)) { _ in
                 guard isSelected else { return }
@@ -219,12 +234,10 @@ struct WorkspaceDetailView: View {
             onResumeClaude: { addClaudeTab(resume: true) },
             onNewBrowser: { addBrowserTab() },
             onNewHistory: { addHistoryTab() },
-            onNewMarkdown: { showMarkdownQuickOpen = true },
             onSplit: { splitFocusedPane() },
             onSplitClaude: { splitWithSession() },
             onSplitBrowser: { splitWithBrowser() },
             onSplitHistory: { splitWithHistory() },
-            onSplitMarkdown: { showMarkdownQuickOpen = true },
             onPRReview: { showPRReview = true },
             onArchive: { showArchiveConfirmation = true }
         )
@@ -237,22 +250,6 @@ struct WorkspaceDetailView: View {
             Button("Cancel", role: .cancel) { }
         } message: {
             Text("This will delete the workspace directory. Branch history is preserved in the repository.")
-        }
-        .sheet(isPresented: $showMarkdownQuickOpen) {
-            MarkdownQuickOpenView(
-                workspacePath: workspace.path,
-                onOpenInTab: { filePath in
-                    showMarkdownQuickOpen = false
-                    addMarkdownTab(filePath: filePath)
-                },
-                onOpenInPane: { filePath in
-                    showMarkdownQuickOpen = false
-                    splitWithMarkdown(filePath: filePath)
-                },
-                onDismiss: {
-                    showMarkdownQuickOpen = false
-                }
-            )
         }
         .sheet(isPresented: $showPRReview) {
             if let repo = manager.repos.first(where: { $0.path == workspace.sourceRepo }) {
@@ -281,7 +278,6 @@ struct WorkspaceDetailView: View {
                 onResumeClaude: { paneID in addClaudeTabToPane(paneID, resume: true) },
                 onAddBrowser: { paneID in addBrowserTabToPane(paneID) },
                 onAddHistory: { paneID in addHistoryTabToPane(paneID) },
-                onAddMarkdown: { paneID in showMarkdownQuickOpen = true },
                 onFocusPane: { paneID in focusedPaneID = paneID },
                 onStartNewSession: { paneID in replaceDeadTabWithNewSession(inPane: paneID) },
                 onDividerDrag: { index, delta in handleDividerDrag(index: index, delta: delta) },
@@ -383,6 +379,8 @@ struct WorkspaceDetailView: View {
                 tab = PaneTab(kind: .historyViewer, label: "Chat History")
             case .markdownViewer:
                 tab = PaneTab(kind: .markdownViewer, label: "Markdown")
+            case .editor:
+                continue
             }
             let pane = Pane(tabs: [tab], selectedTabID: tab.id)
             panes.append(pane)
@@ -778,6 +776,67 @@ struct WorkspaceDetailView: View {
         syncPaneStateToManager()
     }
 
+    private func addEditorTab(filePath: String) {
+        guard let sm = sessionManager else { return }
+        let fileName = (filePath as NSString).lastPathComponent
+        let state = sm.createEditorSession(file: filePath, in: workspace.path)
+        let tab = PaneTab(terminalState: state, kind: .editor, label: fileName, markdownFilePath: filePath)
+
+        state.onClose = { [tabID = tab.id] _ in
+            markTabExited(tabID)
+        }
+
+        addTabToFocusedPane(tab)
+        syncPaneStateToManager()
+    }
+
+    private func splitWithEditor(filePath: String) {
+        guard let sm = sessionManager else { return }
+        let focusedID = focusedPaneID ?? rootNode?.allPanes.first?.id
+        guard let afterID = focusedID else { return }
+
+        if isMaximized {
+            isMaximized = false
+            maximizedPaneID = nil
+        }
+
+        let fileName = (filePath as NSString).lastPathComponent
+        let state = sm.createEditorSession(file: filePath, in: workspace.path)
+        let tab = PaneTab(terminalState: state, kind: .editor, label: fileName, markdownFilePath: filePath)
+
+        state.onClose = { [tabID = tab.id] _ in
+            markTabExited(tabID)
+        }
+
+        let newPane = Pane(tabs: [tab], selectedTabID: tab.id)
+
+        if let node = rootNode {
+            rootNode = node.addingPane(newPane, after: afterID)
+        } else {
+            rootNode = .leaf(newPane)
+        }
+        focusedPaneID = newPane.id
+        syncPaneStateToManager()
+    }
+
+    // MARK: - File-Type Dispatch
+
+    private func openFileInTab(_ filePath: String) {
+        if filePath.hasSuffix(".md") {
+            addMarkdownTab(filePath: filePath)
+        } else {
+            addEditorTab(filePath: filePath)
+        }
+    }
+
+    private func openFileInPane(_ filePath: String) {
+        if filePath.hasSuffix(".md") {
+            splitWithMarkdown(filePath: filePath)
+        } else {
+            splitWithEditor(filePath: filePath)
+        }
+    }
+
     // MARK: - Focus Navigation
 
     private func focusNextPane() {
@@ -1074,6 +1133,8 @@ struct WorkspaceDetailView: View {
             return restoreBrowserTab(state)
         case .markdownViewer:
             return PaneTab(kind: .markdownViewer, label: state.label, markdownFilePath: state.markdownViewerState?.filePath)
+        case .editor:
+            return restoreEditorTab(state)
         }
     }
 
@@ -1150,6 +1211,16 @@ struct WorkspaceDetailView: View {
             browserState.loadURL(url)
         }
         return PaneTab(browserState: browserState, kind: .browser, label: state.label)
+    }
+
+    private func restoreEditorTab(_ state: PaneTabState) -> PaneTab? {
+        guard let sm = sessionManager, let filePath = state.editorFilePath else { return nil }
+        let termState = sm.createEditorSession(file: filePath, in: workspace.path)
+        let tab = PaneTab(terminalState: termState, kind: .editor, label: state.label, markdownFilePath: filePath)
+        termState.onClose = { [tabID = tab.id] _ in
+            markTabExited(tabID)
+        }
+        return tab
     }
 
     // MARK: - Activity State Sync
@@ -1229,12 +1300,10 @@ struct WorkspaceToolbar: View {
     let onResumeClaude: () -> Void
     let onNewBrowser: () -> Void
     let onNewHistory: () -> Void
-    let onNewMarkdown: () -> Void
     let onSplit: () -> Void
     let onSplitClaude: () -> Void
     let onSplitBrowser: () -> Void
     let onSplitHistory: () -> Void
-    let onSplitMarkdown: () -> Void
     let onPRReview: () -> Void
     let onArchive: () -> Void
 
@@ -1254,7 +1323,6 @@ struct WorkspaceToolbar: View {
                 Button("Claude (continue)") { onResumeClaude() }
                 Button("Browser") { onNewBrowser() }
                 Button("Chat History") { onNewHistory() }
-                Button("Markdown File") { onNewMarkdown() }
             } label: {
                 Text("New")
             } primaryAction: {
@@ -1268,7 +1336,6 @@ struct WorkspaceToolbar: View {
                     Button("Claude") { onSplitClaude() }
                     Button("Browser") { onSplitBrowser() }
                     Button("Chat History") { onSplitHistory() }
-                    Button("Markdown File") { onSplitMarkdown() }
                 } label: {
                     Text("Split")
                 } primaryAction: {

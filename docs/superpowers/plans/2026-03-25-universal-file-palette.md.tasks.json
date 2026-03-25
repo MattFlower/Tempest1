@@ -1,0 +1,13 @@
+{
+  "planPath": "docs/superpowers/plans/2026-03-25-universal-file-palette.md",
+  "tasks": [
+    {"id": 1, "subject": "Task 1: Data Model — Add PaneTabKind.editor", "status": "completed"},
+    {"id": 2, "subject": "Task 2: Persistence — Add editor tab serialization and restore", "status": "completed", "blockedBy": [1]},
+    {"id": 3, "subject": "Task 3: FileFinder — Replace MarkdownFileFinder", "status": "completed", "blockedBy": [2]},
+    {"id": 4, "subject": "Task 4: FileQuickOpenView — Replace MarkdownQuickOpenView", "status": "completed", "blockedBy": [3]},
+    {"id": 5, "subject": "Task 5: SessionManager — Add createEditorSession", "status": "completed", "blockedBy": [1]},
+    {"id": 6, "subject": "Task 6: WorkspaceDetailView — Wire up universal file palette", "status": "completed", "blockedBy": [4, 5]},
+    {"id": 7, "subject": "Task 7: Cleanup and verify", "status": "completed", "blockedBy": [6]}
+  ],
+  "lastUpdated": "2026-03-25T22:03:00Z"
+}

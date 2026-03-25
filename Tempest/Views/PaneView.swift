@@ -55,7 +55,6 @@ struct PaneView: View {
     let onResumeClaude: () -> Void
     let onAddBrowser: () -> Void
     let onAddHistory: () -> Void
-    let onAddMarkdown: () -> Void
     let onFocus: () -> Void
     let onStartNewSession: (() -> Void)?
 
@@ -164,7 +163,6 @@ struct PaneView: View {
                 Button("Claude (continue)") { onResumeClaude() }
                 Button("Browser") { onAddBrowser() }
                 Button("Chat History") { onAddHistory() }
-                Button("Markdown File") { onAddMarkdown() }
             } label: {
                 Image(systemName: "plus")
                     .font(.system(size: 10))

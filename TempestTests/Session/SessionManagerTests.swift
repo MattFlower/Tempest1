@@ -98,4 +98,18 @@ final class SessionManagerTests: XCTestCase {
         )
         XCTAssertEqual(cmd, "/usr/local/bin/claude --dangerously-skip-permissions")
     }
+
+    func testBuildEditorCommand() {
+        let config = AppConfig()
+        let sm = SessionManager(config: config)
+        let cmd = sm.buildEditorCommand(filePath: "/Users/test/repo/main.swift")
+        XCTAssertEqual(cmd, "nvim '/Users/test/repo/main.swift'")
+    }
+
+    func testBuildEditorCommandEscapesSingleQuotes() {
+        let config = AppConfig()
+        let sm = SessionManager(config: config)
+        let cmd = sm.buildEditorCommand(filePath: "/Users/test/it's a file.swift")
+        XCTAssertEqual(cmd, "nvim '/Users/test/it'\\''s a file.swift'")
+    }
 }

@@ -1,36 +1,30 @@
 import Foundation
 
-final class MarkdownFileFinder: Sendable {
+final class FileFinder: Sendable {
     let workspacePath: URL
 
     init(workspacePath: URL) {
         self.workspacePath = workspacePath
     }
 
-    /// Find all .md files in the workspace.
-    /// Tries VCS-based discovery first (jj file list / git ls-files), falls back to directory scan.
-    func findMarkdownFiles() async -> [String] {
+    func findFiles() async -> [String] {
         if let vcsFiles = await findViaVCS() {
             return vcsFiles
         }
         return findViaDirectoryScan()
     }
 
-    /// Try VCS-based file listing.
     private func findViaVCS() async -> [String]? {
-        // Try jj first
         let jjDir = workspacePath.appendingPathComponent(".jj")
         if FileManager.default.fileExists(atPath: jjDir.path) {
             if let files = runCommand("jj", args: ["file", "list"], in: workspacePath) {
-                return files.filter { $0.hasSuffix(".md") }
-                    .map { workspacePath.appendingPathComponent($0).path }
+                return files.map { workspacePath.appendingPathComponent($0).path }
             }
         }
 
-        // Try git
         let gitDir = workspacePath.appendingPathComponent(".git")
         if FileManager.default.fileExists(atPath: gitDir.path) {
-            if let files = runCommand("git", args: ["ls-files", "*.md"], in: workspacePath) {
+            if let files = runCommand("git", args: ["ls-files"], in: workspacePath) {
                 return files.map { workspacePath.appendingPathComponent($0).path }
             }
         }
@@ -61,7 +55,6 @@ final class MarkdownFileFinder: Sendable {
         }
     }
 
-    /// Fallback: recursive directory scan with hardcoded exclusions.
     private func findViaDirectoryScan() -> [String] {
         let excludedDirs: Set<String> = ["node_modules", ".build", ".git", ".jj", ".svn", "Pods", "DerivedData"]
         var results: [String] = []
@@ -79,7 +72,7 @@ final class MarkdownFileFinder: Sendable {
                     enumerator?.skipDescendants()
                     continue
                 }
-            } else if url.pathExtension.lowercased() == "md" {
+            } else {
                 results.append(url.path)
             }
         }
@@ -87,7 +80,6 @@ final class MarkdownFileFinder: Sendable {
         return results
     }
 
-    /// Filter files by a search query (matches filename and relative path, case-insensitive).
     static func filter(files: [String], query: String) -> [String] {
         guard !query.isEmpty else { return files }
         let lowered = query.lowercased()

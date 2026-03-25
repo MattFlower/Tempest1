@@ -20,6 +20,7 @@ enum PaneTabKindState: String, Codable {
     case historyViewer
     case browser
     case markdownViewer
+    case editor
 }
 
 struct HistoryViewerTabState: Codable {
@@ -39,17 +40,20 @@ struct PaneTabState: Codable {
     let historyViewerState: HistoryViewerTabState?
     let browserURL: String?
     let markdownViewerState: MarkdownViewerTabState?
+    let editorFilePath: String?
 
     init(kind: PaneTabKindState, label: String, sessionID: String?,
          historyViewerState: HistoryViewerTabState? = nil,
          browserURL: String? = nil,
-         markdownViewerState: MarkdownViewerTabState? = nil) {
+         markdownViewerState: MarkdownViewerTabState? = nil,
+         editorFilePath: String? = nil) {
         self.kind = kind
         self.label = label
         self.sessionID = sessionID
         self.historyViewerState = historyViewerState
         self.browserURL = browserURL
         self.markdownViewerState = markdownViewerState
+        self.editorFilePath = editorFilePath
     }
 }
 
@@ -208,6 +212,7 @@ extension SessionStateManager {
                 case .historyViewer: kind = .historyViewer
                 case .browser: kind = .browser
                 case .markdownViewer: kind = .markdownViewer
+                case .editor: kind = .editor
                 }
 
                 if tab.kind == .historyViewer {
@@ -227,6 +232,16 @@ extension SessionStateManager {
                         markdownViewerState: tab.markdownFilePath.map { MarkdownViewerTabState(filePath: $0) }
                     )
                 }
+
+                if tab.kind == .editor {
+                    return PaneTabState(
+                        kind: kind,
+                        label: tab.label,
+                        sessionID: nil,
+                        editorFilePath: tab.markdownFilePath
+                    )
+                }
+
                 var sessionID: String? = nil
                 if tab.kind == .claude, tab.isAlive {
                     if let pid = tab.processID {

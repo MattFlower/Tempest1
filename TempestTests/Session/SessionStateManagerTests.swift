@@ -397,6 +397,19 @@ final class SessionStateManagerTests: XCTestCase {
         XCTAssertEqual(decoded.historyViewerState?.searchQuery, "auth")
     }
 
+    func testEditorTabStatePersistence() throws {
+        let tab = PaneTabState(
+            kind: .editor,
+            label: "main.swift",
+            sessionID: nil,
+            editorFilePath: "/Users/test/repo/main.swift"
+        )
+        let data = try JSONEncoder().encode(tab)
+        let decoded = try JSONDecoder().decode(PaneTabState.self, from: data)
+        XCTAssertEqual(decoded.kind, .editor)
+        XCTAssertEqual(decoded.editorFilePath, "/Users/test/repo/main.swift")
+    }
+
     func testHistoryViewerTabRoundTrip() throws {
         let tab = PaneTabState(
             kind: .historyViewer,
@@ -424,6 +437,22 @@ final class SessionStateManagerTests: XCTestCase {
             XCTAssertEqual(pane.tabs[0].historyViewerState?.searchQuery, "auth middleware")
         } else {
             XCTFail("Expected leaf node")
+        }
+    }
+
+    func testSnapshotEditorTab() {
+        let tab = PaneTab(terminalState: nil, kind: .editor, label: "main.swift", markdownFilePath: "/tmp/main.swift")
+        let pane = Pane(tabs: [tab], selectedTabID: tab.id)
+        let node = PaneNode.leaf(pane)
+
+        let snapshot = SessionStateManager.snapshot(node: node, workspacePath: "/tmp")
+
+        if case .leaf(let paneState) = snapshot {
+            XCTAssertEqual(paneState.tabs.count, 1)
+            XCTAssertEqual(paneState.tabs[0].kind, .editor)
+            XCTAssertEqual(paneState.tabs[0].editorFilePath, "/tmp/main.swift")
+        } else {
+            XCTFail("Expected leaf")
         }
     }
 
