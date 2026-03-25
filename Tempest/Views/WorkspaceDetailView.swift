@@ -39,9 +39,11 @@ struct WorkspaceDetailView: View {
                 onNewShell: { addShellTab() },
                 onNewClaude: { addClaudeTab(resume: false) },
                 onResumeClaude: { addClaudeTab(resume: true) },
+                onNewBrowser: { addBrowserTab() },
                 onNewHistory: { addHistoryTab() },
                 onSplit: { splitFocusedPane() },
                 onSplitClaude: { splitWithSession() },
+                onSplitBrowser: { splitWithBrowser() },
                 onSplitHistory: { splitWithHistory() },
                 onArchive: { showArchiveConfirmation = true }
             )
@@ -91,70 +93,31 @@ struct WorkspaceDetailView: View {
             activitySyncTimer?.invalidate()
             activitySyncTimer = nil
         }
-        .onReceive(NotificationCenter.default.publisher(for: .splitPaneRequested)) { _ in
-            guard isSelected else { return }
-            splitFocusedPane()
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .newShellRequested)) { _ in
-            guard isSelected else { return }
-            addShellTab()
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .newSessionRequested)) { _ in
-            guard isSelected else { return }
-            addClaudeTab(resume: false)
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .focusNextPaneRequested)) { _ in
-            guard isSelected else { return }
-            focusNextPane()
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .focusPreviousPaneRequested)) { _ in
-            guard isSelected else { return }
-            focusPreviousPane()
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .toggleMaximizePaneRequested)) { _ in
-            guard isSelected else { return }
-            toggleMaximize()
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .resetPaneSizesRequested)) { _ in
-            guard isSelected else { return }
-            resetRatios()
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .closeTabRequested)) { _ in
-            guard isSelected else { return }
-            closeSelectedTabInFocusedPane()
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .resizePaneLeftRequested)) { _ in
-            guard isSelected else { return }
-            resizeFocused(direction: -1)
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .resizePaneRightRequested)) { _ in
-            guard isSelected else { return }
-            resizeFocused(direction: 1)
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .focusPaneLeftRequested)) { _ in
-            guard isSelected else { return }
-            focusPreviousPane()
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .focusPaneRightRequested)) { _ in
-            guard isSelected else { return }
-            focusNextPane()
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .chatHistoryRequested)) { _ in
-            guard isSelected else { return }
-            addHistoryTab()
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .viewModeDashboardRequested)) { _ in
-            guard isSelected else { return }
-            viewMode = .dashboard
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .viewModeTerminalRequested)) { _ in
-            guard isSelected else { return }
-            viewMode = .terminal
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .viewModeDiffRequested)) { _ in
-            guard isSelected else { return }
-            viewMode = .diffView
-        }
+        .modifier(WorkspaceNotificationHandlers(
+            isSelected: isSelected,
+            onSplitPane: { splitFocusedPane() },
+            onNewShell: { addShellTab() },
+            onNewSession: { addClaudeTab(resume: false) },
+            onFocusNext: { focusNextPane() },
+            onFocusPrevious: { focusPreviousPane() },
+            onToggleMaximize: { toggleMaximize() },
+            onResetSizes: { resetRatios() },
+            onCloseTab: { closeSelectedTabInFocusedPane() },
+            onResizeLeft: { resizeFocused(direction: -1) },
+            onResizeRight: { resizeFocused(direction: 1) },
+            onChatHistory: { addHistoryTab() },
+            onNewBrowser: { addBrowserTab() },
+            onOpenURL: { url, paneID in
+                if let paneID = paneID {
+                    addBrowserTabToPane(paneID, url: url)
+                } else {
+                    addBrowserTab(url: url)
+                }
+            },
+            onViewModeDashboard: { viewMode = .dashboard },
+            onViewModeTerminal: { viewMode = .terminal },
+            onViewModeDiff: { viewMode = .diffView }
+        ))
     }
 
     // MARK: - Toolbar
@@ -192,6 +155,7 @@ struct WorkspaceDetailView: View {
                 onAddShell: { paneID in addShellTabToPane(paneID) },
                 onAddClaude: { paneID in addClaudeTabToPane(paneID, resume: false) },
                 onResumeClaude: { paneID in addClaudeTabToPane(paneID, resume: true) },
+                onAddBrowser: { paneID in addBrowserTabToPane(paneID) },
                 onAddHistory: { paneID in addHistoryTabToPane(paneID) },
                 onFocusPane: { paneID in focusedPaneID = paneID },
                 onStartNewSession: { paneID in replaceDeadTabWithNewSession(inPane: paneID) },
@@ -353,6 +317,52 @@ struct WorkspaceDetailView: View {
             pane.selectedTabID = tab.id
         }
         focusedPaneID = paneID
+        syncPaneStateToManager()
+    }
+
+    private func addBrowserTab(url: String? = nil) {
+        let state = BrowserTabState()
+        if let url = url {
+            state.loadURL(url)
+        }
+        let tab = PaneTab(browserState: state, kind: .browser, label: "Browser")
+        addTabToFocusedPane(tab)
+        syncPaneStateToManager()
+    }
+
+    private func addBrowserTabToPane(_ paneID: UUID, url: String? = nil) {
+        let state = BrowserTabState()
+        if let url = url {
+            state.loadURL(url)
+        }
+        let tab = PaneTab(browserState: state, kind: .browser, label: "Browser")
+        rootNode = rootNode?.updatingPane(id: paneID) { pane in
+            pane.tabs.append(tab)
+            pane.selectedTabID = tab.id
+        }
+        focusedPaneID = paneID
+        syncPaneStateToManager()
+    }
+
+    private func splitWithBrowser() {
+        let focusedID = focusedPaneID ?? rootNode?.allPanes.first?.id
+        guard let afterID = focusedID else { return }
+
+        if isMaximized {
+            isMaximized = false
+            maximizedPaneID = nil
+        }
+
+        let state = BrowserTabState()
+        let tab = PaneTab(browserState: state, kind: .browser, label: "Browser")
+        let newPane = Pane(tabs: [tab], selectedTabID: tab.id)
+
+        if let node = rootNode {
+            rootNode = node.addingPane(newPane, after: afterID)
+        } else {
+            rootNode = .leaf(newPane)
+        }
+        focusedPaneID = newPane.id
         syncPaneStateToManager()
     }
 
@@ -684,6 +694,8 @@ struct WorkspaceDetailView: View {
             return restoreShellTab(state, sessionManager: sm)
         case .historyViewer:
             return PaneTab(kind: .historyViewer, label: state.label)
+        case .browser:
+            return restoreBrowserTab(state)
         }
     }
 
@@ -752,6 +764,14 @@ struct WorkspaceDetailView: View {
             markTabExited(tabID)
         }
         return tab
+    }
+
+    private func restoreBrowserTab(_ state: PaneTabState) -> PaneTab? {
+        let browserState = BrowserTabState()
+        if let url = state.browserURL, !url.isEmpty {
+            browserState.loadURL(url)
+        }
+        return PaneTab(browserState: browserState, kind: .browser, label: state.label)
     }
 
     // MARK: - Activity State Sync
@@ -829,9 +849,11 @@ struct WorkspaceToolbar: View {
     let onNewShell: () -> Void
     let onNewClaude: () -> Void
     let onResumeClaude: () -> Void
+    let onNewBrowser: () -> Void
     let onNewHistory: () -> Void
     let onSplit: () -> Void
     let onSplitClaude: () -> Void
+    let onSplitBrowser: () -> Void
     let onSplitHistory: () -> Void
     let onArchive: () -> Void
 
@@ -849,6 +871,7 @@ struct WorkspaceToolbar: View {
                 Button("Shell") { onNewShell() }
                 Button("Claude") { onNewClaude() }
                 Button("Claude (continue)") { onResumeClaude() }
+                Button("Browser") { onNewBrowser() }
                 Button("Chat History") { onNewHistory() }
             } label: {
                 Text("New")
@@ -861,6 +884,7 @@ struct WorkspaceToolbar: View {
                 Menu {
                     Button("Shell") { onSplit() }
                     Button("Claude") { onSplitClaude() }
+                    Button("Browser") { onSplitBrowser() }
                     Button("Chat History") { onSplitHistory() }
                 } label: {
                     Text("Split")
@@ -915,5 +939,165 @@ struct StatusBadge: View {
         case .exited: return .yellow
         case .error: return .red
         }
+    }
+}
+
+// MARK: - Notification Handlers ViewModifiers
+
+/// Split into two modifiers so the Swift type checker can handle each chain.
+
+private struct PaneNotificationHandlers: ViewModifier {
+    let isSelected: Bool
+    let onSplitPane: () -> Void
+    let onNewShell: () -> Void
+    let onNewSession: () -> Void
+    let onFocusNext: () -> Void
+    let onFocusPrevious: () -> Void
+    let onToggleMaximize: () -> Void
+    let onResetSizes: () -> Void
+    let onCloseTab: () -> Void
+    let onResizeLeft: () -> Void
+    let onResizeRight: () -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .onReceive(NotificationCenter.default.publisher(for: .splitPaneRequested)) { _ in
+                guard isSelected else { return }
+                onSplitPane()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .newShellRequested)) { _ in
+                guard isSelected else { return }
+                onNewShell()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .newSessionRequested)) { _ in
+                guard isSelected else { return }
+                onNewSession()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .focusNextPaneRequested)) { _ in
+                guard isSelected else { return }
+                onFocusNext()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .focusPreviousPaneRequested)) { _ in
+                guard isSelected else { return }
+                onFocusPrevious()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .toggleMaximizePaneRequested)) { _ in
+                guard isSelected else { return }
+                onToggleMaximize()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .resetPaneSizesRequested)) { _ in
+                guard isSelected else { return }
+                onResetSizes()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .closeTabRequested)) { _ in
+                guard isSelected else { return }
+                onCloseTab()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .resizePaneLeftRequested)) { _ in
+                guard isSelected else { return }
+                onResizeLeft()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .resizePaneRightRequested)) { _ in
+                guard isSelected else { return }
+                onResizeRight()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .focusPaneLeftRequested)) { _ in
+                guard isSelected else { return }
+                onFocusPrevious()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .focusPaneRightRequested)) { _ in
+                guard isSelected else { return }
+                onFocusNext()
+            }
+    }
+}
+
+private struct BrowserAndViewModeNotificationHandlers: ViewModifier {
+    let isSelected: Bool
+    let onChatHistory: () -> Void
+    let onNewBrowser: () -> Void
+    let onOpenURL: (String, UUID?) -> Void
+    let onViewModeDashboard: () -> Void
+    let onViewModeTerminal: () -> Void
+    let onViewModeDiff: () -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .onReceive(NotificationCenter.default.publisher(for: .chatHistoryRequested)) { _ in
+                guard isSelected else { return }
+                onChatHistory()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .newBrowserRequested)) { _ in
+                guard isSelected else { return }
+                onNewBrowser()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .openURLInBrowserTab)) { notification in
+                guard isSelected else { return }
+                if let url = notification.userInfo?["url"] as? String,
+                   let paneID = notification.userInfo?["paneID"] as? UUID {
+                    onOpenURL(url, paneID)
+                } else if let url = notification.userInfo?["url"] as? String {
+                    onOpenURL(url, nil)
+                }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .viewModeDashboardRequested)) { _ in
+                guard isSelected else { return }
+                onViewModeDashboard()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .viewModeTerminalRequested)) { _ in
+                guard isSelected else { return }
+                onViewModeTerminal()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .viewModeDiffRequested)) { _ in
+                guard isSelected else { return }
+                onViewModeDiff()
+            }
+    }
+}
+
+/// Combines both notification handler groups into a single modifier for convenience.
+private struct WorkspaceNotificationHandlers: ViewModifier {
+    let isSelected: Bool
+    let onSplitPane: () -> Void
+    let onNewShell: () -> Void
+    let onNewSession: () -> Void
+    let onFocusNext: () -> Void
+    let onFocusPrevious: () -> Void
+    let onToggleMaximize: () -> Void
+    let onResetSizes: () -> Void
+    let onCloseTab: () -> Void
+    let onResizeLeft: () -> Void
+    let onResizeRight: () -> Void
+    let onChatHistory: () -> Void
+    let onNewBrowser: () -> Void
+    let onOpenURL: (String, UUID?) -> Void
+    let onViewModeDashboard: () -> Void
+    let onViewModeTerminal: () -> Void
+    let onViewModeDiff: () -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .modifier(PaneNotificationHandlers(
+                isSelected: isSelected,
+                onSplitPane: onSplitPane,
+                onNewShell: onNewShell,
+                onNewSession: onNewSession,
+                onFocusNext: onFocusNext,
+                onFocusPrevious: onFocusPrevious,
+                onToggleMaximize: onToggleMaximize,
+                onResetSizes: onResetSizes,
+                onCloseTab: onCloseTab,
+                onResizeLeft: onResizeLeft,
+                onResizeRight: onResizeRight
+            ))
+            .modifier(BrowserAndViewModeNotificationHandlers(
+                isSelected: isSelected,
+                onChatHistory: onChatHistory,
+                onNewBrowser: onNewBrowser,
+                onOpenURL: onOpenURL,
+                onViewModeDashboard: onViewModeDashboard,
+                onViewModeTerminal: onViewModeTerminal,
+                onViewModeDiff: onViewModeDiff
+            ))
     }
 }

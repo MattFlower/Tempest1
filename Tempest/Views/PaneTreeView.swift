@@ -12,6 +12,7 @@ struct PaneTreeView: View {
     let onAddShell: (UUID) -> Void
     let onAddClaude: (UUID) -> Void
     let onResumeClaude: (UUID) -> Void
+    let onAddBrowser: (UUID) -> Void
     let onAddHistory: (UUID) -> Void
     let onFocusPane: (UUID) -> Void
     let onStartNewSession: (UUID) -> Void
@@ -73,6 +74,7 @@ struct PaneTreeView: View {
                 onAddShell: { onAddShell(pane.id) },
                 onAddClaude: { onAddClaude(pane.id) },
                 onResumeClaude: { onResumeClaude(pane.id) },
+                onAddBrowser: { onAddBrowser(pane.id) },
                 onAddHistory: { onAddHistory(pane.id) },
                 onFocus: { onFocusPane(pane.id) },
                 onStartNewSession: { onStartNewSession(pane.id) }
@@ -89,6 +91,7 @@ struct PaneTreeView: View {
                 onAddShell: onAddShell,
                 onAddClaude: onAddClaude,
                 onResumeClaude: onResumeClaude,
+                onAddBrowser: onAddBrowser,
                 onAddHistory: onAddHistory,
                 onFocusPane: onFocusPane,
                 onStartNewSession: onStartNewSession,

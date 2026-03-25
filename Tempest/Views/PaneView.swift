@@ -53,6 +53,7 @@ struct PaneView: View {
     let onAddShell: () -> Void
     let onAddClaude: () -> Void
     let onResumeClaude: () -> Void
+    let onAddBrowser: () -> Void
     let onAddHistory: () -> Void
     let onFocus: () -> Void
     let onStartNewSession: (() -> Void)?
@@ -67,6 +68,16 @@ struct PaneView: View {
                 ForEach(pane.tabs.filter { $0.terminalState != nil }) { tab in
                     let isSelected = tab.id == pane.selectedTabID
                     TerminalFocusWrapper(terminalState: tab.terminalState!, shouldFocus: isFocused && isSelected)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .id(tab.id)
+                        .opacity(isSelected ? 1 : 0)
+                        .allowsHitTesting(isSelected)
+                }
+
+                // Keep all browser views alive (same pattern as terminals)
+                ForEach(pane.tabs.filter { $0.browserState != nil }) { tab in
+                    let isSelected = tab.id == pane.selectedTabID
+                    BrowserTabView(state: tab.browserState!)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .id(tab.id)
                         .opacity(isSelected ? 1 : 0)
@@ -98,7 +109,7 @@ struct PaneView: View {
                             .buttonStyle(.borderedProminent)
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    } else if tab.terminalState == nil && tab.kind != .historyViewer {
+                    } else if tab.terminalState == nil && tab.kind != .historyViewer && tab.kind != .browser {
                         ProgressView()
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
@@ -146,6 +157,7 @@ struct PaneView: View {
                 Button("Shell") { onAddShell() }
                 Button("Claude") { onAddClaude() }
                 Button("Claude (continue)") { onResumeClaude() }
+                Button("Browser") { onAddBrowser() }
                 Button("Chat History") { onAddHistory() }
             } label: {
                 Image(systemName: "plus")
@@ -168,9 +180,16 @@ struct PaneView: View {
         let isSelected = tab.id == pane.selectedTabID
         return Button(action: { onSelectTab(tab.id) }) {
             HStack(spacing: 4) {
-                Circle()
-                    .fill(tabIndicatorColor(tab: tab))
-                    .frame(width: 5, height: 5)
+                if tab.kind == .browser {
+                    Image(systemName: "globe")
+                        .font(.system(size: 9))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 5)
+                } else {
+                    Circle()
+                        .fill(tabIndicatorColor(tab: tab))
+                        .frame(width: 5, height: 5)
+                }
 
                 Text(tab.label)
                     .font(.system(size: 11))

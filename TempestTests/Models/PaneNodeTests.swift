@@ -494,4 +494,21 @@ final class PaneNodeTests: XCTestCase {
         let node = PaneNode.leaf(pane)
         XCTAssertEqual(node.derivedWorkspaceStatus, .working)
     }
+
+    // MARK: - Browser Tab
+
+    func testBrowserTabKind() {
+        let tab = PaneTab(kind: .browser, label: "Browser")
+        XCTAssertEqual(tab.kind, .browser)
+        XCTAssertNil(tab.terminalState)
+        XCTAssertNil(tab.browserState)
+    }
+
+    func testDerivedStatusIgnoresBrowserTabs() {
+        let browserTab = PaneTab(kind: .browser, label: "Browser")
+        let pane = Pane(tabs: [browserTab], selectedTabID: browserTab.id)
+        let node = PaneNode.leaf(pane)
+        XCTAssertEqual(node.derivedWorkspaceStatus, .idle,
+            "Browser tabs should not affect workspace status")
+    }
 }

@@ -18,6 +18,7 @@ enum PaneTabKindState: String, Codable {
     case claude
     case shell
     case historyViewer
+    case browser
 }
 
 struct HistoryViewerTabState: Codable {
@@ -31,12 +32,16 @@ struct PaneTabState: Codable {
     let label: String
     let sessionID: String?
     let historyViewerState: HistoryViewerTabState?
+    let browserURL: String?
 
-    init(kind: PaneTabKindState, label: String, sessionID: String?, historyViewerState: HistoryViewerTabState? = nil) {
+    init(kind: PaneTabKindState, label: String, sessionID: String?,
+         historyViewerState: HistoryViewerTabState? = nil,
+         browserURL: String? = nil) {
         self.kind = kind
         self.label = label
         self.sessionID = sessionID
         self.historyViewerState = historyViewerState
+        self.browserURL = browserURL
     }
 }
 
@@ -193,10 +198,16 @@ extension SessionStateManager {
                 case .claude: kind = .claude
                 case .shell: kind = .shell
                 case .historyViewer: kind = .historyViewer
+                case .browser: kind = .browser
                 }
 
                 if tab.kind == .historyViewer {
                     return PaneTabState(kind: kind, label: tab.label, sessionID: nil)
+                }
+
+                if tab.kind == .browser {
+                    return PaneTabState(kind: kind, label: tab.label, sessionID: nil,
+                                        browserURL: tab.browserState?.currentURL)
                 }
 
                 var sessionID: String? = nil

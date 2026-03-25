@@ -15,6 +15,8 @@ extension Notification.Name {
     static let focusPaneLeftRequested = Notification.Name("focusPaneLeftRequested")
     static let focusPaneRightRequested = Notification.Name("focusPaneRightRequested")
     static let chatHistoryRequested = Notification.Name("chatHistoryRequested")
+    static let newBrowserRequested = Notification.Name("newBrowserRequested")
+    static let openURLInBrowserTab = Notification.Name("openURLInBrowserTab")
     static let viewModeDashboardRequested = Notification.Name("viewModeDashboardRequested")
     static let viewModeTerminalRequested = Notification.Name("viewModeTerminalRequested")
     static let viewModeDiffRequested = Notification.Name("viewModeDiffRequested")
@@ -54,6 +56,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 window.orderOut(nil)
             }
         }
+
     }
 
     func applicationDidBecomeActive(_ notification: Notification) {
@@ -189,6 +192,11 @@ struct TempestApp: App {
                     NotificationCenter.default.post(name: .chatHistoryRequested, object: nil)
                 }
                 .keyboardShortcut("h", modifiers: [.command, .shift])
+
+                Button("New Browser Tab") {
+                    NotificationCenter.default.post(name: .newBrowserRequested, object: nil)
+                }
+                .keyboardShortcut("b", modifiers: [.command, .shift])
 
                 Button("Split Pane") {
                     NotificationCenter.default.post(name: .splitPaneRequested, object: nil)

@@ -68,3 +68,6 @@ fastlane/test_output
 build/
 *.xcarchive
 .DS_Store
+
+# CEF framework (too large for version control)
+Frameworks/

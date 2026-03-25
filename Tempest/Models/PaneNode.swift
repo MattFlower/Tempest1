@@ -5,11 +5,13 @@ enum PaneTabKind {
     case claude
     case shell
     case historyViewer
+    case browser
 }
 
 struct PaneTab: Identifiable {
     let id: UUID
     let terminalState: TerminalViewState?  // nil only in unit tests
+    let browserState: BrowserTabState?
     let kind: PaneTabKind
     let label: String
     var isAlive: Bool
@@ -17,9 +19,14 @@ struct PaneTab: Identifiable {
     var activityState: ActivityState?
     var settingsFilePath: String?
 
-    init(id: UUID = UUID(), terminalState: TerminalViewState? = nil, kind: PaneTabKind, label: String, isAlive: Bool = true, processID: pid_t? = nil, activityState: ActivityState? = nil, settingsFilePath: String? = nil) {
+    init(id: UUID = UUID(), terminalState: TerminalViewState? = nil,
+         browserState: BrowserTabState? = nil,
+         kind: PaneTabKind, label: String, isAlive: Bool = true,
+         processID: pid_t? = nil, activityState: ActivityState? = nil,
+         settingsFilePath: String? = nil) {
         self.id = id
         self.terminalState = terminalState
+        self.browserState = browserState
         self.kind = kind
         self.label = label
         self.isAlive = isAlive
