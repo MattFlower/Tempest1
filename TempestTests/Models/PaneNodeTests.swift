@@ -350,6 +350,108 @@ final class PaneNodeTests: XCTestCase {
         }
     }
 
+    // MARK: - swappingPanes
+
+    func testSwappingTwoSiblingsInFlatSplit() {
+        let pane1 = makePane()
+        let pane2 = makePane()
+        let pane3 = makePane()
+        let node = PaneNode.split(
+            id: UUID(),
+            children: [.leaf(pane1), .leaf(pane2), .leaf(pane3)],
+            ratios: [0.3, 0.4, 0.3]
+        )
+
+        let result = node.swappingPanes(pane1.id, pane2.id)
+
+        let panes = result.allPanes
+        XCTAssertEqual(panes.count, 3)
+        XCTAssertEqual(panes[0].id, pane2.id)
+        XCTAssertEqual(panes[1].id, pane1.id)
+        XCTAssertEqual(panes[2].id, pane3.id)
+        if case .split(_, _, let ratios) = result {
+            XCTAssertEqual(ratios, [0.3, 0.4, 0.3])
+        } else {
+            XCTFail("Expected split node")
+        }
+    }
+
+    func testSwappingAcrossNestedSplits() {
+        let pane1 = makePane()
+        let pane2 = makePane()
+        let pane3 = makePane()
+        let innerSplit = PaneNode.split(
+            id: UUID(),
+            children: [.leaf(pane2), .leaf(pane3)],
+            ratios: [0.5, 0.5]
+        )
+        let node = PaneNode.split(
+            id: UUID(),
+            children: [.leaf(pane1), innerSplit],
+            ratios: [0.4, 0.6]
+        )
+
+        let result = node.swappingPanes(pane1.id, pane2.id)
+
+        let panes = result.allPanes
+        XCTAssertEqual(panes.count, 3)
+        XCTAssertEqual(panes[0].id, pane2.id)
+        XCTAssertEqual(panes[1].id, pane1.id)
+        XCTAssertEqual(panes[2].id, pane3.id)
+        if case .split(_, _, let ratios) = result {
+            XCTAssertEqual(ratios, [0.4, 0.6])
+        } else {
+            XCTFail("Expected split node")
+        }
+    }
+
+    func testSwappingSameIDReturnsUnchanged() {
+        let pane1 = makePane()
+        let pane2 = makePane()
+        let node = PaneNode.split(
+            id: UUID(),
+            children: [.leaf(pane1), .leaf(pane2)],
+            ratios: [0.5, 0.5]
+        )
+
+        let result = node.swappingPanes(pane1.id, pane1.id)
+
+        let panes = result.allPanes
+        XCTAssertEqual(panes.count, 2)
+        XCTAssertEqual(panes[0].id, pane1.id)
+        XCTAssertEqual(panes[1].id, pane2.id)
+    }
+
+    func testSwappingWithNonexistentIDReturnsUnchanged() {
+        let pane1 = makePane()
+        let pane2 = makePane()
+        let node = PaneNode.split(
+            id: UUID(),
+            children: [.leaf(pane1), .leaf(pane2)],
+            ratios: [0.5, 0.5]
+        )
+
+        let result = node.swappingPanes(pane1.id, UUID())
+
+        let panes = result.allPanes
+        XCTAssertEqual(panes.count, 2)
+        XCTAssertEqual(panes[0].id, pane1.id)
+        XCTAssertEqual(panes[1].id, pane2.id)
+    }
+
+    func testSwappingOnSingleLeafReturnsUnchanged() {
+        let pane = makePane()
+        let node = PaneNode.leaf(pane)
+
+        let result = node.swappingPanes(pane.id, UUID())
+
+        if case .leaf(let p) = result {
+            XCTAssertEqual(p.id, pane.id)
+        } else {
+            XCTFail("Expected leaf node unchanged")
+        }
+    }
+
     // MARK: - derivedWorkspaceStatus
 
     func testDerivedStatusRunningWithLiveClaude() {

@@ -1,0 +1,10 @@
+{
+  "planPath": "docs/superpowers/plans/2026-03-25-swap-panes.md",
+  "tasks": [
+    {"id": 1, "subject": "Task 1: Write tests for swappingPanes", "status": "completed"},
+    {"id": 2, "subject": "Task 2: Implement swappingPanes on PaneNode", "status": "completed", "blockedBy": [1]},
+    {"id": 3, "subject": "Task 3: Add moveFocusedPane controller function", "status": "completed", "blockedBy": [2]},
+    {"id": 4, "subject": "Task 4: Wire up notifications, shortcuts, and command palette", "status": "completed", "blockedBy": [3]}
+  ],
+  "lastUpdated": "2026-03-25T19:15:00Z"
+}

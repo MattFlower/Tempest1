@@ -271,6 +271,31 @@ extension PaneNode {
             return .split(id: id, children: children, ratios: newRatios)
         }
     }
+
+    /// Swap two leaf panes by ID. Tree structure and ratios are preserved.
+    func swappingPanes(_ id1: UUID, _ id2: UUID) -> PaneNode {
+        guard id1 != id2,
+              let pane1 = findPane(id: id1),
+              let pane2 = findPane(id: id2) else {
+            return self
+        }
+        return swappingLeaves(id1: id1, pane1: pane1, id2: id2, pane2: pane2)
+    }
+
+    /// Single-pass swap of two leaf panes to avoid ID collision from sequential replacement.
+    private func swappingLeaves(id1: UUID, pane1: Pane, id2: UUID, pane2: Pane) -> PaneNode {
+        switch self {
+        case .leaf(let pane):
+            if pane.id == id1 { return .leaf(pane2) }
+            if pane.id == id2 { return .leaf(pane1) }
+            return self
+        case .split(let splitID, let children, let ratios):
+            let updatedChildren = children.map {
+                $0.swappingLeaves(id1: id1, pane1: pane1, id2: id2, pane2: pane2)
+            }
+            return .split(id: splitID, children: updatedChildren, ratios: ratios)
+        }
+    }
 }
 
 // MARK: - Derived Status

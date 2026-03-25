@@ -195,6 +195,14 @@ struct WorkspaceDetailView: View {
                 guard isSelected else { return }
                 focusNextPane()
             }
+            .onReceive(NotificationCenter.default.publisher(for: .movePaneLeftRequested)) { _ in
+                guard isSelected else { return }
+                moveFocusedPane(direction: .left)
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .movePaneRightRequested)) { _ in
+                guard isSelected else { return }
+                moveFocusedPane(direction: .right)
+            }
             .onReceive(NotificationCenter.default.publisher(for: .commandPaletteRequested)) { _ in
                 guard isSelected else { return }
                 paletteMode = paletteMode == .commands ? nil : .commands
@@ -932,6 +940,20 @@ struct WorkspaceDetailView: View {
         syncPaneStateToManager()
     }
 
+    private func moveFocusedPane(direction: SplitDirection) {
+        guard let node = rootNode else { return }
+        guard let focusedID = focusedPaneID else { return }
+
+        let panes = node.allPanes
+        guard let idx = panes.firstIndex(where: { $0.id == focusedID }) else { return }
+
+        let neighborIdx = direction == .left ? idx - 1 : idx + 1
+        guard neighborIdx >= 0, neighborIdx < panes.count else { return }
+
+        rootNode = node.swappingPanes(focusedID, panes[neighborIdx].id)
+        syncPaneStateToManager()
+    }
+
     // MARK: - Command Palette
 
     private func buildCommands() -> [PaletteCommand] {
@@ -1021,6 +1043,14 @@ struct WorkspaceDetailView: View {
 
         commands.append(PaletteCommand(id: "resizePaneRight", label: "Resize Pane Right", shortcutHint: "⌘⌃→") { _ in
             resizeFocused(direction: 1)
+        })
+
+        commands.append(PaletteCommand(id: "movePaneLeft", label: "Move Pane Left", shortcutHint: "⌘⇧←") { _ in
+            moveFocusedPane(direction: .left)
+        })
+
+        commands.append(PaletteCommand(id: "movePaneRight", label: "Move Pane Right", shortcutHint: "⌘⇧→") { _ in
+            moveFocusedPane(direction: .right)
         })
 
         // View modes

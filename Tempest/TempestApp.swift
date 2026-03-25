@@ -14,6 +14,8 @@ extension Notification.Name {
     static let resizePaneRightRequested = Notification.Name("resizePaneRightRequested")
     static let focusPaneLeftRequested = Notification.Name("focusPaneLeftRequested")
     static let focusPaneRightRequested = Notification.Name("focusPaneRightRequested")
+    static let movePaneLeftRequested = Notification.Name("movePaneLeftRequested")
+    static let movePaneRightRequested = Notification.Name("movePaneRightRequested")
     static let chatHistoryRequested = Notification.Name("chatHistoryRequested")
     static let newBrowserRequested = Notification.Name("newBrowserRequested")
     static let openURLInBrowserTab = Notification.Name("openURLInBrowserTab")
@@ -268,6 +270,16 @@ struct TempestApp: App {
                     NotificationCenter.default.post(name: .resizePaneRightRequested, object: nil)
                 }
                 .keyboardShortcut(.rightArrow, modifiers: [.command, .control])
+
+                Button("Move Pane Left") {
+                    NotificationCenter.default.post(name: .movePaneLeftRequested, object: nil)
+                }
+                .keyboardShortcut(.leftArrow, modifiers: [.command, .shift])
+
+                Button("Move Pane Right") {
+                    NotificationCenter.default.post(name: .movePaneRightRequested, object: nil)
+                }
+                .keyboardShortcut(.rightArrow, modifiers: [.command, .shift])
             }
 
             CommandGroup(before: .sidebar) {
