@@ -31,8 +31,13 @@ struct WorkspaceDetailView: View {
         manager.selectedWorkspaceID == workspace.id
     }
 
+    private var bookmarkManager: BookmarkManager {
+        manager.bookmarkManager(for: workspace)
+    }
+
     var body: some View {
         mainContentWithNotifications
+            .environment(\.bookmarkManager, bookmarkManager)
     }
 
     private var mainContent: some View {

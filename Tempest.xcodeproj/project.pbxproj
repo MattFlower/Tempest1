@@ -69,6 +69,7 @@
 		8825D4831216D0374DCDA58B /* JJProviderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 882D3C75060C82EC284F0787 /* JJProviderTests.swift */; };
 		891D9EE31E0F9C0EDE6FC983 /* HistoryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7FF1CD62ED4CB4E75D71E19 /* HistoryStore.swift */; };
 		8AE2A9DF69DF6EA3B1D83623 /* MarkdownHTMLBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 208112FB7100C14135EE121E /* MarkdownHTMLBuilder.swift */; };
+		8B95D3AA823D14C9F404AF1B /* BookmarkManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5D6481FA43BCE8298214370 /* BookmarkManager.swift */; };
 		8CEB58EB51F969AC9FDD7D88 /* PaneDivider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0AE9EBA267F8575CF061F12C /* PaneDivider.swift */; };
 		8F7083404AB72D8E393A2DF8 /* RipgrepSearcherTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68BCA076B21112E1A33E6327 /* RipgrepSearcherTests.swift */; };
 		92B532CD819309F90EBDE181 /* AIContextModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5037E5E8CC0B32A8E8AB75CB /* AIContextModels.swift */; };
@@ -78,6 +79,7 @@
 		999B33A9FE2DF1B5086BF60D /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2BBAE2DC1F922616209A295B /* ContentView.swift */; };
 		9A8EB5D2284925E74EEBC070 /* WorkspaceDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FEF72435D666F7F3B8DAF5E /* WorkspaceDetailView.swift */; };
 		9DC83C43CBFB37F3FB5DE89B /* SessionActivityTrackerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7DAAF985384448E7E154EC64 /* SessionActivityTrackerTests.swift */; };
+		9DDC8F40E8C095A8E99BE119 /* BookmarkManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AF8771531F19F09DE18BC0C /* BookmarkManagerTests.swift */; };
 		A0FC1625A9BF8B9127259D69 /* SessionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6EB84A15632AE5B78568ACA7 /* SessionManager.swift */; };
 		AB2FB98BD02A570B97A25FD7 /* AIContextProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 941F05B613C6BE487B4E523D /* AIContextProvider.swift */; };
 		ACCE648456153DF1A517CC69 /* BrowserTabStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A17D763DB27C11B111702F1 /* BrowserTabStateTests.swift */; };
@@ -160,6 +162,7 @@
 		2EA50E00A112029FC6EA8E41 /* PaneNode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaneNode.swift; sourceTree = "<group>"; };
 		306EF352FD4AE90B3D8AF334 /* UsageData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UsageData.swift; sourceTree = "<group>"; };
 		3A064244A519461FF6FE13BD /* WorkspaceManagerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkspaceManagerTests.swift; sourceTree = "<group>"; };
+		3AF8771531F19F09DE18BC0C /* BookmarkManagerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookmarkManagerTests.swift; sourceTree = "<group>"; };
 		3CFC7F911908CF01048E2737 /* UsageFooterView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UsageFooterView.swift; sourceTree = "<group>"; };
 		3D14AB1C83C2531E37B2D2F6 /* SessionActivityTracker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionActivityTracker.swift; sourceTree = "<group>"; };
 		3D1981FC07821E62EFCE36EA /* PaneView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaneView.swift; sourceTree = "<group>"; };
@@ -234,6 +237,7 @@
 		E269E458BD4B252EE3B766F3 /* WebKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WebKit.framework; path = System/Library/Frameworks/WebKit.framework; sourceTree = SDKROOT; };
 		E34C91CB9C6D2B7EEC6C2311 /* PathResolverTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PathResolverTests.swift; sourceTree = "<group>"; };
 		E3D06F32D48F625FFDCB9908 /* VCSProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VCSProvider.swift; sourceTree = "<group>"; };
+		E5D6481FA43BCE8298214370 /* BookmarkManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookmarkManager.swift; sourceTree = "<group>"; };
 		E89C2F5D9027B6070208AA45 /* WebDiffRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebDiffRenderer.swift; sourceTree = "<group>"; };
 		E9C2498611FFA4404EAAF047 /* highlight.min.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = highlight.min.js; sourceTree = "<group>"; };
 		EAF782C4F26B2F35393B9CC4 /* HookEventListener.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HookEventListener.swift; sourceTree = "<group>"; };
@@ -327,6 +331,7 @@
 		1E32870D0CAF4D07166B79BF /* Browser */ = {
 			isa = PBXGroup;
 			children = (
+				3AF8771531F19F09DE18BC0C /* BookmarkManagerTests.swift */,
 				1A17D763DB27C11B111702F1 /* BrowserTabStateTests.swift */,
 			);
 			path = Browser;
@@ -381,6 +386,7 @@
 		336318FF701F247A2CD410D4 /* Browser */ = {
 			isa = PBXGroup;
 			children = (
+				E5D6481FA43BCE8298214370 /* BookmarkManager.swift */,
 				4A98C83BD03E01538C2FAC55 /* BrowserTabState.swift */,
 				4EB497F732E38246B17BC72A /* BrowserTabView.swift */,
 				ED9187348D9F9D51D71E3A72 /* BrowserWebView.swift */,
@@ -870,6 +876,7 @@
 				19D4212E6E639B4EF8C1E6BC /* AIContextPanelView.swift in Sources */,
 				AB2FB98BD02A570B97A25FD7 /* AIContextProvider.swift in Sources */,
 				D81C4D371029DC49D6AA566B /* AppConfig.swift in Sources */,
+				8B95D3AA823D14C9F404AF1B /* BookmarkManager.swift in Sources */,
 				12027AFB89F1D4097F55C609 /* BrowserTabState.swift in Sources */,
 				3AF3ED48FA2D7E05B0FE2906 /* BrowserTabView.swift in Sources */,
 				D5C1AF294ED52B8907807EF6 /* BrowserWebView.swift in Sources */,
@@ -938,6 +945,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				AE6F1DA7CBD4E8DB9E91D9F2 /* AppConfigTests.swift in Sources */,
+				9DDC8F40E8C095A8E99BE119 /* BookmarkManagerTests.swift in Sources */,
 				ACCE648456153DF1A517CC69 /* BrowserTabStateTests.swift in Sources */,
 				39B6FB6E5FF354CBA07DF1C7 /* FuzzyMatchTests.swift in Sources */,
 				98985BCDDA56A9FBB2C73E32 /* GitProviderTests.swift in Sources */,

@@ -18,6 +18,20 @@ final class WorkspaceManager {
     /// Saved state loaded at startup, consumed by WorkspaceDetailViews on appear.
     var savedSessionState: SessionState?
 
+    /// Per-repo bookmark managers, keyed by source repo URL.
+    /// Multiple workspaces from the same repo share one manager.
+    private var bookmarkManagers: [URL: BookmarkManager] = [:]
+
+    func bookmarkManager(for workspace: TempestWorkspace) -> BookmarkManager {
+        let repoURL = workspace.sourceRepo.standardizedFileURL
+        if let existing = bookmarkManagers[repoURL] {
+            return existing
+        }
+        let manager = BookmarkManager(repoPath: repoURL)
+        bookmarkManagers[repoURL] = manager
+        return manager
+    }
+
     init(config: AppConfig = AppConfig()) {
         self.config = config
     }
