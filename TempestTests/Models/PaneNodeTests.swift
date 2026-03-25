@@ -151,6 +151,68 @@ final class PaneNodeTests: XCTestCase {
         }
     }
 
+    // MARK: - addingPane(before:)
+
+    func testAddingPaneBeforeLeafCreatesSplitWithNewFirst() {
+        let pane1 = makePane()
+        let pane2 = makePane()
+        let node = PaneNode.leaf(pane1)
+
+        let result = node.addingPane(pane2, before: pane1.id)
+
+        if case .split(_, let children, let ratios) = result {
+            XCTAssertEqual(children.count, 2)
+            XCTAssertEqual(ratios.count, 2)
+            XCTAssertEqual(ratios[0], 0.5)
+            XCTAssertEqual(ratios[1], 0.5)
+            XCTAssertEqual(result.allPanes[0].id, pane2.id)
+            XCTAssertEqual(result.allPanes[1].id, pane1.id)
+        } else {
+            XCTFail("Expected split node")
+        }
+    }
+
+    func testAddingPaneBeforeSplitAddsSiblingToLeft() {
+        let pane1 = makePane()
+        let pane2 = makePane()
+        let pane3 = makePane()
+        let node = PaneNode.split(
+            id: UUID(),
+            children: [.leaf(pane1), .leaf(pane2)],
+            ratios: [0.5, 0.5]
+        )
+
+        let result = node.addingPane(pane3, before: pane2.id)
+
+        if case .split(_, let children, let ratios) = result {
+            XCTAssertEqual(children.count, 3)
+            XCTAssertEqual(ratios.count, 3)
+            let expectedRatio = CGFloat(1.0 / 3.0)
+            for ratio in ratios {
+                XCTAssertEqual(ratio, expectedRatio, accuracy: 0.001)
+            }
+            XCTAssertEqual(result.allPanes[0].id, pane1.id)
+            XCTAssertEqual(result.allPanes[1].id, pane3.id)
+            XCTAssertEqual(result.allPanes[2].id, pane2.id)
+        } else {
+            XCTFail("Expected split node")
+        }
+    }
+
+    func testAddingPaneBeforeNonexistentIDReturnsUnchanged() {
+        let pane1 = makePane()
+        let pane2 = makePane()
+        let node = PaneNode.leaf(pane1)
+
+        let result = node.addingPane(pane2, before: UUID())
+
+        if case .leaf(let p) = result {
+            XCTAssertEqual(p.id, pane1.id)
+        } else {
+            XCTFail("Expected leaf node unchanged")
+        }
+    }
+
     // MARK: - removingPane
 
     func testRemovingPaneFromLeafReturnsNil() {

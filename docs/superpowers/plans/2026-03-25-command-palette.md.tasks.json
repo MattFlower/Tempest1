@@ -1,0 +1,12 @@
+{
+  "planPath": "docs/superpowers/plans/2026-03-25-command-palette.md",
+  "tasks": [
+    {"id": 1, "subject": "Task 1: Add addingPane(_:before:) to PaneNode", "status": "pending"},
+    {"id": 2, "subject": "Task 2: Add direction parameter to split functions", "status": "pending", "blockedBy": [1]},
+    {"id": 3, "subject": "Task 3: Create PaletteCommand model and fuzzy search", "status": "pending", "blockedBy": [1]},
+    {"id": 4, "subject": "Task 4: Build CommandPaletteView UI", "status": "pending", "blockedBy": [3]},
+    {"id": 5, "subject": "Task 5: Integrate palette into WorkspaceDetailView", "status": "pending", "blockedBy": [2, 3, 4]},
+    {"id": 6, "subject": "Task 6: Manual smoke test and polish", "status": "pending", "blockedBy": [5]}
+  ],
+  "lastUpdated": "2026-03-25T09:15:00Z"
+}

@@ -1,6 +1,10 @@
 import SwiftUI
 import GhosttyTerminal
 
+enum SplitDirection {
+    case left, right
+}
+
 struct WorkspaceDetailView: View {
     let workspace: TempestWorkspace
     @Bindable var manager: WorkspaceManager
@@ -19,6 +23,7 @@ struct WorkspaceDetailView: View {
     @State private var activitySyncTimer: Timer?
     @State private var viewMode: WorkspaceViewMode = .terminal
     @State private var showMarkdownQuickOpen = false
+    @State private var showCommandPalette = false
     @Environment(\.historyStore) private var historyStore
 
     /// Only the selected workspace should respond to global keyboard shortcuts.
@@ -64,6 +69,20 @@ struct WorkspaceDetailView: View {
             .toolbar {
                 viewModeToolbar
             }
+            .overlay {
+                if showCommandPalette {
+                    Color.clear
+                        .contentShape(Rectangle())
+                        .onTapGesture { showCommandPalette = false }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .overlay {
+                            CommandPaletteView(
+                                commands: buildCommands(),
+                                onDismiss: { showCommandPalette = false }
+                            )
+                        }
+                }
+            }
 
         }
         .onAppear {
@@ -101,18 +120,6 @@ struct WorkspaceDetailView: View {
                         addBrowserTab(url: url)
                     }
                 }
-            }
-            .onReceive(NotificationCenter.default.publisher(for: .viewModeDashboardRequested)) { _ in
-                guard isSelected else { return }
-                viewMode = .dashboard
-            }
-            .onReceive(NotificationCenter.default.publisher(for: .viewModeTerminalRequested)) { _ in
-                guard isSelected else { return }
-                viewMode = .terminal
-            }
-            .onReceive(NotificationCenter.default.publisher(for: .viewModeDiffRequested)) { _ in
-                guard isSelected else { return }
-                viewMode = .diffView
             }
     }
 
@@ -165,6 +172,10 @@ struct WorkspaceDetailView: View {
             .onReceive(NotificationCenter.default.publisher(for: .focusPaneRightRequested)) { _ in
                 guard isSelected else { return }
                 focusNextPane()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .commandPaletteRequested)) { _ in
+                guard isSelected else { return }
+                showCommandPalette.toggle()
             }
     }
 
@@ -439,9 +450,9 @@ struct WorkspaceDetailView: View {
         syncPaneStateToManager()
     }
 
-    private func splitWithBrowser() {
+    private func splitWithBrowser(direction: SplitDirection = .right) {
         let focusedID = focusedPaneID ?? rootNode?.allPanes.first?.id
-        guard let afterID = focusedID else { return }
+        guard let anchorID = focusedID else { return }
 
         if isMaximized {
             isMaximized = false
@@ -453,7 +464,10 @@ struct WorkspaceDetailView: View {
         let newPane = Pane(tabs: [tab], selectedTabID: tab.id)
 
         if let node = rootNode {
-            rootNode = node.addingPane(newPane, after: afterID)
+            switch direction {
+            case .right: rootNode = node.addingPane(newPane, after: anchorID)
+            case .left:  rootNode = node.addingPane(newPane, before: anchorID)
+            }
         } else {
             rootNode = .leaf(newPane)
         }
@@ -567,10 +581,10 @@ struct WorkspaceDetailView: View {
 
     // MARK: - Pane Actions
 
-    private func splitFocusedPane() {
+    private func splitFocusedPane(direction: SplitDirection = .right) {
         guard let sm = sessionManager else { return }
         let focusedID = focusedPaneID ?? rootNode?.allPanes.first?.id
-        guard let afterID = focusedID else { return }
+        guard let anchorID = focusedID else { return }
 
         if isMaximized {
             isMaximized = false
@@ -589,7 +603,10 @@ struct WorkspaceDetailView: View {
         let newPane = Pane(tabs: [tab], selectedTabID: tab.id)
 
         if let node = rootNode {
-            rootNode = node.addingPane(newPane, after: afterID)
+            switch direction {
+            case .right: rootNode = node.addingPane(newPane, after: anchorID)
+            case .left:  rootNode = node.addingPane(newPane, before: anchorID)
+            }
         } else {
             rootNode = .leaf(newPane)
         }
@@ -597,10 +614,10 @@ struct WorkspaceDetailView: View {
         syncPaneStateToManager()
     }
 
-    private func splitWithSession() {
+    private func splitWithSession(direction: SplitDirection = .right) {
         guard let sm = sessionManager else { return }
         let focusedID = focusedPaneID ?? rootNode?.allPanes.first?.id
-        guard let afterID = focusedID else { return }
+        guard let anchorID = focusedID else { return }
 
         if isMaximized {
             isMaximized = false
@@ -619,7 +636,10 @@ struct WorkspaceDetailView: View {
 
             let newPane = Pane(tabs: [tab], selectedTabID: tab.id)
             if let node = rootNode {
-                rootNode = node.addingPane(newPane, after: afterID)
+                switch direction {
+                case .right: rootNode = node.addingPane(newPane, after: anchorID)
+                case .left:  rootNode = node.addingPane(newPane, before: anchorID)
+                }
             } else {
                 rootNode = .leaf(newPane)
             }
@@ -631,9 +651,9 @@ struct WorkspaceDetailView: View {
         }
     }
 
-    private func splitWithHistory() {
+    private func splitWithHistory(direction: SplitDirection = .right) {
         let focusedID = focusedPaneID ?? rootNode?.allPanes.first?.id
-        guard let afterID = focusedID else { return }
+        guard let anchorID = focusedID else { return }
 
         if isMaximized {
             isMaximized = false
@@ -644,7 +664,10 @@ struct WorkspaceDetailView: View {
         let newPane = Pane(tabs: [tab], selectedTabID: tab.id)
 
         if let node = rootNode {
-            rootNode = node.addingPane(newPane, after: afterID)
+            switch direction {
+            case .right: rootNode = node.addingPane(newPane, after: anchorID)
+            case .left:  rootNode = node.addingPane(newPane, before: anchorID)
+            }
         } else {
             rootNode = .leaf(newPane)
         }
@@ -767,6 +790,144 @@ struct WorkspaceDetailView: View {
         ratios[neighborIdx] = newNeighbor
         rootNode = .split(id: id, children: children, ratios: ratios)
         syncPaneStateToManager()
+    }
+
+    // MARK: - Command Palette
+
+    private func buildCommands() -> [PaletteCommand] {
+        var commands: [PaletteCommand] = []
+
+        // Tab-capable commands
+        commands.append(PaletteCommand(
+            id: "shell", label: "New Shell Tab", shortcutHint: "⌘⏎",
+            canOpenAsPane: true
+        ) { mode in
+            switch mode {
+            case .tab: addShellTab()
+            case .paneLeft: splitFocusedPane(direction: .left)
+            case .paneRight: splitFocusedPane(direction: .right)
+            }
+        })
+
+        commands.append(PaletteCommand(
+            id: "claude", label: "Claude", shortcutHint: "T",
+            canOpenAsPane: true
+        ) { mode in
+            switch mode {
+            case .tab: addClaudeTab(resume: false)
+            case .paneLeft: splitWithSession(direction: .left)
+            case .paneRight: splitWithSession(direction: .right)
+            }
+        })
+
+        commands.append(PaletteCommand(
+            id: "browser", label: "Browser", shortcutHint: "⌘⇧B",
+            canOpenAsPane: true
+        ) { mode in
+            switch mode {
+            case .tab: addBrowserTab()
+            case .paneLeft: splitWithBrowser(direction: .left)
+            case .paneRight: splitWithBrowser(direction: .right)
+            }
+        })
+
+        commands.append(PaletteCommand(
+            id: "history", label: "Chat History", shortcutHint: "⌘⇧H",
+            canOpenAsPane: true
+        ) { mode in
+            switch mode {
+            case .tab: addHistoryTab()
+            case .paneLeft: splitWithHistory(direction: .left)
+            case .paneRight: splitWithHistory(direction: .right)
+            }
+        })
+
+        // Action-only commands
+        commands.append(PaletteCommand(id: "closeTab", label: "Close Tab", shortcutHint: "⌘W") { _ in
+            closeSelectedTabInFocusedPane()
+        })
+
+        commands.append(PaletteCommand(id: "splitPane", label: "Split Pane", shortcutHint: "D") { _ in
+            splitFocusedPane()
+        })
+
+        commands.append(PaletteCommand(id: "focusNextPane", label: "Focus Next Pane", shortcutHint: "]") { _ in
+            focusNextPane()
+        })
+
+        commands.append(PaletteCommand(id: "focusPrevPane", label: "Focus Previous Pane", shortcutHint: "[") { _ in
+            focusPreviousPane()
+        })
+
+        commands.append(PaletteCommand(id: "focusPaneLeft", label: "Focus Pane Left", shortcutHint: "⌘⌥←") { _ in
+            focusPreviousPane()
+        })
+
+        commands.append(PaletteCommand(id: "focusPaneRight", label: "Focus Pane Right", shortcutHint: "⌘⌥→") { _ in
+            focusNextPane()
+        })
+
+        commands.append(PaletteCommand(id: "toggleMaximize", label: "Toggle Maximize Pane", shortcutHint: "⌘⇧⏎") { _ in
+            toggleMaximize()
+        })
+
+        commands.append(PaletteCommand(id: "resetPaneSizes", label: "Reset Pane Sizes", shortcutHint: "⌘⇧=") { _ in
+            resetRatios()
+        })
+
+        commands.append(PaletteCommand(id: "resizePaneLeft", label: "Resize Pane Left", shortcutHint: "⌘⌃←") { _ in
+            resizeFocused(direction: -1)
+        })
+
+        commands.append(PaletteCommand(id: "resizePaneRight", label: "Resize Pane Right", shortcutHint: "⌘⌃→") { _ in
+            resizeFocused(direction: 1)
+        })
+
+        // View modes
+        commands.append(PaletteCommand(id: "dashboardView", label: "Dashboard View", shortcutHint: "⌘⇧1") { _ in
+            viewMode = .dashboard
+        })
+
+        commands.append(PaletteCommand(id: "terminalView", label: "Terminal View", shortcutHint: "⌘⇧2") { _ in
+            viewMode = .terminal
+        })
+
+        commands.append(PaletteCommand(id: "diffView", label: "Diff View", shortcutHint: "⌘⇧3") { _ in
+            viewMode = .diffView
+        })
+
+        // Sidebar toggle
+        commands.append(PaletteCommand(id: "toggleSidebar", label: "Toggle Sidebar", shortcutHint: "\\") { _ in
+            NSApp.keyWindow?.firstResponder?.tryToPerform(
+                #selector(NSSplitViewController.toggleSidebar(_:)), with: nil
+            )
+        })
+
+        // App-level commands (via notifications)
+        commands.append(PaletteCommand(id: "openRepo", label: "Open Repository...", shortcutHint: "⌘O") { _ in
+            NotificationCenter.default.post(name: .openRepositoryRequested, object: nil)
+        })
+
+        commands.append(PaletteCommand(id: "newWorkspace", label: "New Workspace", shortcutHint: "⌘⇧N") { _ in
+            NotificationCenter.default.post(name: .newWorkspaceRequested, object: nil)
+        })
+
+        // Workspace switching
+        for digit in 1...9 {
+            commands.append(PaletteCommand(
+                id: "workspace\(digit)",
+                label: "Switch to Workspace \(digit)",
+                shortcutHint: "⌘\(digit)"
+            ) { [manager] _ in
+                let allWorkspaces = manager.workspaces
+                let index = digit - 1
+                if index < allWorkspaces.count {
+                    manager.selectedWorkspaceID = allWorkspaces[index].id
+                }
+            })
+        }
+
+        return commands
     }
 
     // MARK: - Session Restore

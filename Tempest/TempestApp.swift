@@ -21,6 +21,8 @@ extension Notification.Name {
     static let viewModeDashboardRequested = Notification.Name("viewModeDashboardRequested")
     static let viewModeTerminalRequested = Notification.Name("viewModeTerminalRequested")
     static let viewModeDiffRequested = Notification.Name("viewModeDiffRequested")
+    static let commandPaletteRequested = Notification.Name("commandPaletteRequested")
+    static let openRepositoryRequested = Notification.Name("openRepositoryRequested")
 }
 
 /// Quit the app when the last window closes.
@@ -155,6 +157,9 @@ struct TempestApp: App {
                     appDelegate.sessionStateManager = sessionStateManager
                     appDelegate.hookListener = hookListener
                 }
+                .onReceive(NotificationCenter.default.publisher(for: .openRepositoryRequested)) { _ in
+                    openRepository()
+                }
             }
         }
         .commands {
@@ -179,6 +184,13 @@ struct TempestApp: App {
             }
 
             CommandGroup(after: .textEditing) {
+                Button("Command Palette") {
+                    NotificationCenter.default.post(name: .commandPaletteRequested, object: nil)
+                }
+                .keyboardShortcut("p", modifiers: [.command, .shift])
+
+                Divider()
+
                 Button("New Claude Tab") {
                     NotificationCenter.default.post(name: .newSessionRequested, object: nil)
                 }
