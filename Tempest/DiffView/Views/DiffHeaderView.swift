@@ -4,6 +4,7 @@ struct DiffHeaderView: View {
     let file: FileDiff
     let hunkIndex: Int
     let totalHunks: Int
+    @Binding var displayMode: DiffDisplayMode
     let onPreviousHunk: () -> Void
     let onNextHunk: () -> Void
 
@@ -22,6 +23,31 @@ struct DiffHeaderView: View {
             .font(.caption.monospaced())
 
             Spacer()
+
+            // Unified / Side-by-side toggle
+            HStack(spacing: 1) {
+                Button {
+                    displayMode = .unified
+                } label: {
+                    Image(systemName: "list.bullet")
+                        .font(.caption)
+                        .frame(width: 24, height: 20)
+                        .background(displayMode == .unified ? Color.accentColor.opacity(0.3) : Color.clear)
+                }
+                .buttonStyle(.plain)
+
+                Button {
+                    displayMode = .sideBySide
+                } label: {
+                    Image(systemName: "rectangle.split.2x1")
+                        .font(.caption)
+                        .frame(width: 24, height: 20)
+                        .background(displayMode == .sideBySide ? Color.accentColor.opacity(0.3) : Color.clear)
+                }
+                .buttonStyle(.plain)
+            }
+            .background(Color(nsColor: .controlBackgroundColor))
+            .cornerRadius(4)
 
             if totalHunks > 0 {
                 HStack(spacing: 8) {

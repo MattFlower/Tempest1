@@ -184,7 +184,7 @@
 		BC1029B24CD6675818B08741 /* JSONLParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSONLParser.swift; sourceTree = "<group>"; };
 		C0B101CC445119702357B1F9 /* VCSDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VCSDetector.swift; sourceTree = "<group>"; };
 		C1760C957B30BDB1C2265369 /* TempestTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TempestTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		C3594026600B017EFF13CD0C /* libghostty-spm */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "libghostty-spm"; path = "../../../../code/libghostty-spm"; sourceTree = SOURCE_ROOT; };
+		C3594026600B017EFF13CD0C /* libghostty-spm */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "libghostty-spm"; path = "../libghostty-spm"; sourceTree = SOURCE_ROOT; };
 		C769B88622A5649A8D985501 /* MessageStreamView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessageStreamView.swift; sourceTree = "<group>"; };
 		CA6702FDD00D1BDA9C7E84B4 /* diff2html.min.css */ = {isa = PBXFileReference; lastKnownFileType = text.css; path = diff2html.min.css; sourceTree = "<group>"; };
 		CDFCA378D0B385D716D6A105 /* WorkspaceViewMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkspaceViewMode.swift; sourceTree = "<group>"; };

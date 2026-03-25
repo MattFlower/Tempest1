@@ -38,8 +38,8 @@ final class GitProvider: VCSProvider, @unchecked Sendable {
         )
     }
 
-    func diff(for workspace: TempestWorkspace) async throws -> String {
-        try await runGit(args: ["diff"], in: workspace.path)
+    func diff(for workspace: TempestWorkspace, contextLines: Int = 50) async throws -> String {
+        try await runGit(args: ["diff", "-U\(contextLines)"], in: workspace.path)
     }
 
     func status(for workspace: TempestWorkspace) async throws -> String {

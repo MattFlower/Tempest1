@@ -15,6 +15,7 @@ struct DiffView<Renderer: DiffRendering>: View {
     @State private var isLoading = true
     @State private var errorMessage: String?
     @State private var hunkIndex: Int = 0
+    @State private var displayMode: DiffDisplayMode = .sideBySide
     @State private var aiPanelRatio: CGFloat = 0.3
 
     var body: some View {
@@ -53,6 +54,7 @@ struct DiffView<Renderer: DiffRendering>: View {
                                 file: selectedFile,
                                 hunkIndex: hunkIndex,
                                 totalHunks: selectedFile.hunks.count,
+                                displayMode: $displayMode,
                                 onPreviousHunk: { hunkIndex = max(0, hunkIndex - 1) },
                                 onNextHunk: { hunkIndex = min(selectedFile.hunks.count - 1, hunkIndex + 1) }
                             )
@@ -66,7 +68,7 @@ struct DiffView<Renderer: DiffRendering>: View {
 
                                 VStack(spacing: 0) {
                                     // Diff renderer
-                                    renderer.makeView(fileDiff: selectedFile, rawDiff: selectedFile.rawDiff)
+                                    renderer.makeView(fileDiff: selectedFile, rawDiff: selectedFile.rawDiff, displayMode: displayMode)
                                         .frame(height: diffHeight)
 
                                     // Purple divider (draggable)

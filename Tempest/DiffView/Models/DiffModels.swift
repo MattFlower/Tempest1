@@ -73,3 +73,15 @@ enum LineType: Sendable {
     case addition
     case deletion
 }
+
+enum DiffDisplayMode: Sendable {
+    case unified
+    case sideBySide
+
+    var outputFormat: String {
+        switch self {
+        case .unified: return "line-by-line"
+        case .sideBySide: return "side-by-side"
+        }
+    }
+}

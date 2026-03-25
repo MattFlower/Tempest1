@@ -9,7 +9,7 @@ struct VCSDiffProvider: DiffProvider {
     let vcsProvider: VCSProvider
 
     func fetchDiff(for workspace: TempestWorkspace) async throws -> DiffSet {
-        let rawDiff = try await vcsProvider.diff(for: workspace)
+        let rawDiff = try await vcsProvider.diff(for: workspace, contextLines: 50)
         let files = UnifiedDiffParser.parse(rawDiff)
         return DiffSet(files: files, timestamp: Date())
     }
@@ -49,7 +49,6 @@ enum UnifiedDiffParser {
         // Extract file paths from "diff --git a/path b/path"
         let (oldPath, newPath) = extractPaths(from: diffLine)
         var status: FileChangeStatus = .modified
-        var rawDiffLines: [String] = [diffLine]
 
         // Process header lines (index, ---, +++, new file mode, deleted file mode, rename from/to)
         while i < lines.count {
@@ -58,8 +57,6 @@ enum UnifiedDiffParser {
             if line.hasPrefix("diff --git ") {
                 break
             }
-
-            rawDiffLines.append(line)
 
             if line.hasPrefix("new file mode") {
                 status = .added
@@ -71,17 +68,10 @@ enum UnifiedDiffParser {
             } else if line.hasPrefix("@@") {
                 // Start of hunks — parse them
                 let (hunks, nextIndex) = parseHunks(lines: lines, startIndex: i)
-                for hi in i..<nextIndex {
-                    if hi >= rawDiffLines.count + startIndex {
-                        rawDiffLines.append(lines[hi])
-                    }
-                }
-                // Collect remaining raw lines up to nextIndex
-                let remainingRaw = lines[i..<nextIndex].joined(separator: "\n")
-                let fullRaw = rawDiffLines.dropLast().joined(separator: "\n") + "\n" + remainingRaw
+                let rawDiff = lines[startIndex..<nextIndex].joined(separator: "\n")
 
                 let path = newPath ?? oldPath ?? "unknown"
-                return (FileDiff(path: path, status: status, hunks: hunks, rawDiff: fullRaw), nextIndex)
+                return (FileDiff(path: path, status: status, hunks: hunks, rawDiff: rawDiff), nextIndex)
             }
 
             i += 1
@@ -89,7 +79,7 @@ enum UnifiedDiffParser {
 
         // File with no hunks (e.g., binary file, permission change)
         let path = newPath ?? oldPath ?? "unknown"
-        let rawDiff = rawDiffLines.joined(separator: "\n")
+        let rawDiff = lines[startIndex..<i].joined(separator: "\n")
         return (FileDiff(path: path, status: status, hunks: [], rawDiff: rawDiff), i)
     }
 
