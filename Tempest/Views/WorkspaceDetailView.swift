@@ -18,6 +18,7 @@ struct WorkspaceDetailView: View {
     @State private var containerWidth: CGFloat = 0
     @State private var activitySyncTimer: Timer?
     @State private var viewMode: WorkspaceViewMode = .terminal
+    @State private var showMarkdownQuickOpen = false
     @Environment(\.historyStore) private var historyStore
 
     /// Only the selected workspace should respond to global keyboard shortcuts.
@@ -26,6 +27,10 @@ struct WorkspaceDetailView: View {
     }
 
     var body: some View {
+        mainContentWithNotifications
+    }
+
+    private var mainContent: some View {
         VStack(spacing: 0) {
             if let error = errorMessage {
                 ErrorBanner(message: error) {
@@ -33,30 +38,7 @@ struct WorkspaceDetailView: View {
                 }
             }
 
-            WorkspaceToolbar(
-                workspace: workspace,
-                hasPanes: rootNode != nil,
-                onNewShell: { addShellTab() },
-                onNewClaude: { addClaudeTab(resume: false) },
-                onResumeClaude: { addClaudeTab(resume: true) },
-                onNewBrowser: { addBrowserTab() },
-                onNewHistory: { addHistoryTab() },
-                onSplit: { splitFocusedPane() },
-                onSplitClaude: { splitWithSession() },
-                onSplitBrowser: { splitWithBrowser() },
-                onSplitHistory: { splitWithHistory() },
-                onArchive: { showArchiveConfirmation = true }
-            )
-            .confirmationDialog(
-                "Archive '\(workspace.name)'?",
-                isPresented: $showArchiveConfirmation,
-                titleVisibility: .visible
-            ) {
-                Button("Archive", role: .destructive) { archiveWorkspace() }
-                Button("Cancel", role: .cancel) { }
-            } message: {
-                Text("This will delete the workspace directory. Branch history is preserved in the repository.")
-            }
+            toolbarContent
 
             // ZStack keeps terminal views alive across view mode switches.
             // Without this, switching to diff view destroys terminals and
@@ -93,34 +75,100 @@ struct WorkspaceDetailView: View {
             activitySyncTimer?.invalidate()
             activitySyncTimer = nil
         }
-        .modifier(WorkspaceNotificationHandlers(
-            isSelected: isSelected,
-            onSplitPane: { splitFocusedPane() },
-            onNewShell: { addShellTab() },
-            onNewSession: { addClaudeTab(resume: false) },
-            onFocusNext: { focusNextPane() },
-            onFocusPrevious: { focusPreviousPane() },
-            onToggleMaximize: { toggleMaximize() },
-            onResetSizes: { resetRatios() },
-            onCloseTab: { closeSelectedTabInFocusedPane() },
-            onResizeLeft: { resizeFocused(direction: -1) },
-            onResizeRight: { resizeFocused(direction: 1) },
-            onChatHistory: { addHistoryTab() },
-            onNewBrowser: { addBrowserTab() },
-            onOpenURL: { url, paneID in
-                if let paneID = paneID {
-                    addBrowserTabToPane(paneID, url: url)
-                } else {
-                    addBrowserTab(url: url)
-                }
-            },
-            onViewModeDashboard: { viewMode = .dashboard },
-            onViewModeTerminal: { viewMode = .terminal },
-            onViewModeDiff: { viewMode = .diffView }
-        ))
     }
 
-    // MARK: - Toolbar
+    private var mainContentWithNotifications: some View {
+        mainContentWithPaneNotifications
+            .onReceive(NotificationCenter.default.publisher(for: .chatHistoryRequested)) { _ in
+                guard isSelected else { return }
+                addHistoryTab()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .markdownOpenRequested)) { _ in
+                guard isSelected else { return }
+                showMarkdownQuickOpen = true
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .newBrowserRequested)) { _ in
+                guard isSelected else { return }
+                addBrowserTab()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .openURLInBrowserTab)) { notification in
+                guard isSelected else { return }
+                if let url = notification.userInfo?["url"] as? String {
+                    let paneID = notification.userInfo?["paneID"] as? UUID
+                    if let paneID = paneID {
+                        addBrowserTabToPane(paneID, url: url)
+                    } else {
+                        addBrowserTab(url: url)
+                    }
+                }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .viewModeDashboardRequested)) { _ in
+                guard isSelected else { return }
+                viewMode = .dashboard
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .viewModeTerminalRequested)) { _ in
+                guard isSelected else { return }
+                viewMode = .terminal
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .viewModeDiffRequested)) { _ in
+                guard isSelected else { return }
+                viewMode = .diffView
+            }
+    }
+
+    private var mainContentWithPaneNotifications: some View {
+        mainContent
+            .onReceive(NotificationCenter.default.publisher(for: .splitPaneRequested)) { _ in
+                guard isSelected else { return }
+                splitFocusedPane()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .newShellRequested)) { _ in
+                guard isSelected else { return }
+                addShellTab()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .newSessionRequested)) { _ in
+                guard isSelected else { return }
+                addClaudeTab(resume: false)
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .focusNextPaneRequested)) { _ in
+                guard isSelected else { return }
+                focusNextPane()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .focusPreviousPaneRequested)) { _ in
+                guard isSelected else { return }
+                focusPreviousPane()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .toggleMaximizePaneRequested)) { _ in
+                guard isSelected else { return }
+                toggleMaximize()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .resetPaneSizesRequested)) { _ in
+                guard isSelected else { return }
+                resetRatios()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .closeTabRequested)) { _ in
+                guard isSelected else { return }
+                closeSelectedTabInFocusedPane()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .resizePaneLeftRequested)) { _ in
+                guard isSelected else { return }
+                resizeFocused(direction: -1)
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .resizePaneRightRequested)) { _ in
+                guard isSelected else { return }
+                resizeFocused(direction: 1)
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .focusPaneLeftRequested)) { _ in
+                guard isSelected else { return }
+                focusPreviousPane()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .focusPaneRightRequested)) { _ in
+                guard isSelected else { return }
+                focusNextPane()
+            }
+    }
+
+    // MARK: - Toolbar Content
 
     @ToolbarContentBuilder
     private var viewModeToolbar: some ToolbarContent {
@@ -136,6 +184,52 @@ struct WorkspaceDetailView: View {
                 .pickerStyle(.segmented)
                 .frame(width: 260)
             }
+        }
+    }
+
+    @ViewBuilder
+    private var toolbarContent: some View {
+        WorkspaceToolbar(
+            workspace: workspace,
+            hasPanes: rootNode != nil,
+            onNewShell: { addShellTab() },
+            onNewClaude: { addClaudeTab(resume: false) },
+            onResumeClaude: { addClaudeTab(resume: true) },
+            onNewBrowser: { addBrowserTab() },
+            onNewHistory: { addHistoryTab() },
+            onNewMarkdown: { showMarkdownQuickOpen = true },
+            onSplit: { splitFocusedPane() },
+            onSplitClaude: { splitWithSession() },
+            onSplitBrowser: { splitWithBrowser() },
+            onSplitHistory: { splitWithHistory() },
+            onSplitMarkdown: { showMarkdownQuickOpen = true },
+            onArchive: { showArchiveConfirmation = true }
+        )
+        .confirmationDialog(
+            "Archive '\(workspace.name)'?",
+            isPresented: $showArchiveConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button("Archive", role: .destructive) { archiveWorkspace() }
+            Button("Cancel", role: .cancel) { }
+        } message: {
+            Text("This will delete the workspace directory. Branch history is preserved in the repository.")
+        }
+        .sheet(isPresented: $showMarkdownQuickOpen) {
+            MarkdownQuickOpenView(
+                workspacePath: workspace.path,
+                onOpenInTab: { filePath in
+                    showMarkdownQuickOpen = false
+                    addMarkdownTab(filePath: filePath)
+                },
+                onOpenInPane: { filePath in
+                    showMarkdownQuickOpen = false
+                    splitWithMarkdown(filePath: filePath)
+                },
+                onDismiss: {
+                    showMarkdownQuickOpen = false
+                }
+            )
         }
     }
 
@@ -157,6 +251,7 @@ struct WorkspaceDetailView: View {
                 onResumeClaude: { paneID in addClaudeTabToPane(paneID, resume: true) },
                 onAddBrowser: { paneID in addBrowserTabToPane(paneID) },
                 onAddHistory: { paneID in addHistoryTabToPane(paneID) },
+                onAddMarkdown: { paneID in showMarkdownQuickOpen = true },
                 onFocusPane: { paneID in focusedPaneID = paneID },
                 onStartNewSession: { paneID in replaceDeadTabWithNewSession(inPane: paneID) },
                 onDividerDrag: { index, delta in handleDividerDrag(index: index, delta: delta) },
@@ -366,6 +461,23 @@ struct WorkspaceDetailView: View {
         syncPaneStateToManager()
     }
 
+    private func addMarkdownTabToPane(_ paneID: UUID, filePath: String) {
+        let fileName = (filePath as NSString).lastPathComponent
+        let tab = PaneTab(kind: .markdownViewer, label: fileName, markdownFilePath: filePath)
+        rootNode = rootNode?.updatingPane(id: paneID) { pane in
+            pane.tabs.append(tab)
+            pane.selectedTabID = tab.id
+        }
+        focusedPaneID = paneID
+        syncPaneStateToManager()
+    }
+
+    private func addMarkdownTab(filePath: String) {
+        let fileName = (filePath as NSString).lastPathComponent
+        let tab = PaneTab(kind: .markdownViewer, label: fileName, markdownFilePath: filePath)
+        addTabToFocusedPane(tab)
+        syncPaneStateToManager()
+    }
     private func replaceDeadTabWithNewSession(inPane paneID: UUID) {
         guard let node = rootNode,
               let pane = node.findPane(id: paneID) else { return }
@@ -540,6 +652,28 @@ struct WorkspaceDetailView: View {
         syncPaneStateToManager()
     }
 
+    private func splitWithMarkdown(filePath: String) {
+        let focusedID = focusedPaneID ?? rootNode?.allPanes.first?.id
+        guard let afterID = focusedID else { return }
+
+        if isMaximized {
+            isMaximized = false
+            maximizedPaneID = nil
+        }
+
+        let fileName = (filePath as NSString).lastPathComponent
+        let tab = PaneTab(kind: .markdownViewer, label: fileName, markdownFilePath: filePath)
+        let newPane = Pane(tabs: [tab], selectedTabID: tab.id)
+
+        if let node = rootNode {
+            rootNode = node.addingPane(newPane, after: afterID)
+        } else {
+            rootNode = .leaf(newPane)
+        }
+        focusedPaneID = newPane.id
+        syncPaneStateToManager()
+    }
+
     // MARK: - Focus Navigation
 
     private func focusNextPane() {
@@ -696,6 +830,8 @@ struct WorkspaceDetailView: View {
             return PaneTab(kind: .historyViewer, label: state.label)
         case .browser:
             return restoreBrowserTab(state)
+        case .markdownViewer:
+            return PaneTab(kind: .markdownViewer, label: state.label, markdownFilePath: state.markdownViewerState?.filePath)
         }
     }
 
@@ -851,10 +987,12 @@ struct WorkspaceToolbar: View {
     let onResumeClaude: () -> Void
     let onNewBrowser: () -> Void
     let onNewHistory: () -> Void
+    let onNewMarkdown: () -> Void
     let onSplit: () -> Void
     let onSplitClaude: () -> Void
     let onSplitBrowser: () -> Void
     let onSplitHistory: () -> Void
+    let onSplitMarkdown: () -> Void
     let onArchive: () -> Void
 
     var body: some View {
@@ -873,6 +1011,7 @@ struct WorkspaceToolbar: View {
                 Button("Claude (continue)") { onResumeClaude() }
                 Button("Browser") { onNewBrowser() }
                 Button("Chat History") { onNewHistory() }
+                Button("Markdown File") { onNewMarkdown() }
             } label: {
                 Text("New")
             } primaryAction: {
@@ -886,6 +1025,7 @@ struct WorkspaceToolbar: View {
                     Button("Claude") { onSplitClaude() }
                     Button("Browser") { onSplitBrowser() }
                     Button("Chat History") { onSplitHistory() }
+                    Button("Markdown File") { onSplitMarkdown() }
                 } label: {
                     Text("Split")
                 } primaryAction: {

@@ -85,9 +85,13 @@ final class RipgrepSearcher: @unchecked Sendable {
         process.standardError = Pipe()
 
         do {
+            // Use a semaphore to wait for exit instead of waitUntilExit(),
+            // which pumps the run loop and can cause re-entrant crashes.
+            let semaphore = DispatchSemaphore(value: 0)
+            process.terminationHandler = { _ in semaphore.signal() }
             try process.run()
             let data = pipe.fileHandleForReading.readDataToEndOfFile()
-            process.waitUntilExit()
+            semaphore.wait()
 
             guard process.terminationStatus == 0 else { return nil }
 

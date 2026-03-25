@@ -6,6 +6,7 @@ enum PaneTabKind {
     case shell
     case historyViewer
     case browser
+    case markdownViewer
 }
 
 struct PaneTab: Identifiable {
@@ -18,12 +19,13 @@ struct PaneTab: Identifiable {
     var processID: pid_t?
     var activityState: ActivityState?
     var settingsFilePath: String?
+    var markdownFilePath: String?
 
     init(id: UUID = UUID(), terminalState: TerminalViewState? = nil,
          browserState: BrowserTabState? = nil,
          kind: PaneTabKind, label: String, isAlive: Bool = true,
          processID: pid_t? = nil, activityState: ActivityState? = nil,
-         settingsFilePath: String? = nil) {
+         settingsFilePath: String? = nil, markdownFilePath: String? = nil) {
         self.id = id
         self.terminalState = terminalState
         self.browserState = browserState
@@ -33,6 +35,7 @@ struct PaneTab: Identifiable {
         self.processID = processID
         self.activityState = activityState
         self.settingsFilePath = settingsFilePath
+        self.markdownFilePath = markdownFilePath
     }
 }
 

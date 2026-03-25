@@ -366,6 +366,19 @@ final class SessionStateManagerTests: XCTestCase {
         XCTAssertNotNil(loaded?.workspaces["/repo2"])
     }
 
+    func testMarkdownViewerTabStatePersistence() throws {
+        let tab = PaneTabState(
+            kind: .markdownViewer,
+            label: "README.md",
+            sessionID: nil,
+            markdownViewerState: MarkdownViewerTabState(filePath: "/Users/test/repo/README.md")
+        )
+        let data = try JSONEncoder().encode(tab)
+        let decoded = try JSONDecoder().decode(PaneTabState.self, from: data)
+        XCTAssertEqual(decoded.kind, .markdownViewer)
+        XCTAssertEqual(decoded.markdownViewerState?.filePath, "/Users/test/repo/README.md")
+    }
+
     func testHistoryViewerTabStatePersistence() throws {
         let tab = PaneTabState(
             kind: .historyViewer,

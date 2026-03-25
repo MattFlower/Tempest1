@@ -447,6 +447,20 @@ final class PaneNodeTests: XCTestCase {
         XCTAssertEqual(node.derivedWorkspaceStatus, .idle, "History viewer tabs should not affect workspace status")
     }
 
+    func testMarkdownViewerTabKind() {
+        let tab = PaneTab(kind: .markdownViewer, label: "README.md", markdownFilePath: "/tmp/README.md")
+        XCTAssertEqual(tab.kind, .markdownViewer)
+        XCTAssertNil(tab.terminalState)
+        XCTAssertEqual(tab.markdownFilePath, "/tmp/README.md")
+    }
+
+    func testDerivedStatusIgnoresMarkdownViewerTabs() {
+        let mdTab = PaneTab(kind: .markdownViewer, label: "README.md", markdownFilePath: "/tmp/README.md")
+        let pane = Pane(tabs: [mdTab], selectedTabID: mdTab.id)
+        let node = PaneNode.leaf(pane)
+        XCTAssertEqual(node.derivedWorkspaceStatus, .idle, "Markdown viewer tabs should not affect workspace status")
+    }
+
     // MARK: - Activity-Aware Derived Status
 
     func testDerivedStatusWorkingFromActivityState() {

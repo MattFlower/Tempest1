@@ -59,7 +59,10 @@ struct PathResolver {
 
         do {
             try process.run()
-            process.waitUntilExit()
+            // readDataToEndOfFile blocks until EOF (process exit). Do NOT call
+            // waitUntilExit() — it pumps the run loop on the main thread, which
+            // can trigger re-entrant SwiftUI layout and nested Process launches,
+            // causing a null-pointer crash.
             let data = pipe.fileHandleForReading.readDataToEndOfFile()
             if let path = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines),
                !path.isEmpty {

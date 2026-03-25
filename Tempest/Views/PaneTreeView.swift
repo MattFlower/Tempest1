@@ -14,6 +14,7 @@ struct PaneTreeView: View {
     let onResumeClaude: (UUID) -> Void
     let onAddBrowser: (UUID) -> Void
     let onAddHistory: (UUID) -> Void
+    let onAddMarkdown: (UUID) -> Void
     let onFocusPane: (UUID) -> Void
     let onStartNewSession: (UUID) -> Void
     let onDividerDrag: (Int, CGFloat) -> Void
@@ -76,6 +77,7 @@ struct PaneTreeView: View {
                 onResumeClaude: { onResumeClaude(pane.id) },
                 onAddBrowser: { onAddBrowser(pane.id) },
                 onAddHistory: { onAddHistory(pane.id) },
+                onAddMarkdown: { onAddMarkdown(pane.id) },
                 onFocus: { onFocusPane(pane.id) },
                 onStartNewSession: { onStartNewSession(pane.id) }
             )
@@ -93,6 +95,7 @@ struct PaneTreeView: View {
                 onResumeClaude: onResumeClaude,
                 onAddBrowser: onAddBrowser,
                 onAddHistory: onAddHistory,
+                onAddMarkdown: onAddMarkdown,
                 onFocusPane: onFocusPane,
                 onStartNewSession: onStartNewSession,
                 onDividerDrag: onDividerDrag,

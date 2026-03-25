@@ -55,6 +55,7 @@ struct PaneView: View {
     let onResumeClaude: () -> Void
     let onAddBrowser: () -> Void
     let onAddHistory: () -> Void
+    let onAddMarkdown: () -> Void
     let onFocus: () -> Void
     let onStartNewSession: (() -> Void)?
 
@@ -95,6 +96,10 @@ struct PaneView: View {
                             Text("History store not available")
                                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                         }
+                    } else if tab.kind == .markdownViewer, let filePath = tab.markdownFilePath {
+                        MarkdownViewerView(filePath: filePath)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .id(tab.id)
                     } else if tab.terminalState == nil && !tab.isAlive {
                         // Resume failed placeholder
                         VStack(spacing: 12) {
@@ -109,7 +114,7 @@ struct PaneView: View {
                             .buttonStyle(.borderedProminent)
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    } else if tab.terminalState == nil && tab.kind != .historyViewer && tab.kind != .browser {
+                    } else if tab.terminalState == nil && tab.kind != .historyViewer && tab.kind != .browser && tab.kind != .markdownViewer {
                         ProgressView()
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
@@ -159,6 +164,7 @@ struct PaneView: View {
                 Button("Claude (continue)") { onResumeClaude() }
                 Button("Browser") { onAddBrowser() }
                 Button("Chat History") { onAddHistory() }
+                Button("Markdown File") { onAddMarkdown() }
             } label: {
                 Image(systemName: "plus")
                     .font(.system(size: 10))

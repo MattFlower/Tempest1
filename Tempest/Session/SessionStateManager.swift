@@ -19,6 +19,7 @@ enum PaneTabKindState: String, Codable {
     case shell
     case historyViewer
     case browser
+    case markdownViewer
 }
 
 struct HistoryViewerTabState: Codable {
@@ -27,21 +28,28 @@ struct HistoryViewerTabState: Codable {
     let searchScope: String?
 }
 
+struct MarkdownViewerTabState: Codable {
+    let filePath: String
+}
+
 struct PaneTabState: Codable {
     let kind: PaneTabKindState
     let label: String
     let sessionID: String?
     let historyViewerState: HistoryViewerTabState?
     let browserURL: String?
+    let markdownViewerState: MarkdownViewerTabState?
 
     init(kind: PaneTabKindState, label: String, sessionID: String?,
          historyViewerState: HistoryViewerTabState? = nil,
-         browserURL: String? = nil) {
+         browserURL: String? = nil,
+         markdownViewerState: MarkdownViewerTabState? = nil) {
         self.kind = kind
         self.label = label
         self.sessionID = sessionID
         self.historyViewerState = historyViewerState
         self.browserURL = browserURL
+        self.markdownViewerState = markdownViewerState
     }
 }
 
@@ -199,6 +207,7 @@ extension SessionStateManager {
                 case .shell: kind = .shell
                 case .historyViewer: kind = .historyViewer
                 case .browser: kind = .browser
+                case .markdownViewer: kind = .markdownViewer
                 }
 
                 if tab.kind == .historyViewer {
@@ -210,6 +219,14 @@ extension SessionStateManager {
                                         browserURL: tab.browserState?.currentURL)
                 }
 
+                if tab.kind == .markdownViewer {
+                    return PaneTabState(
+                        kind: kind,
+                        label: tab.label,
+                        sessionID: nil,
+                        markdownViewerState: tab.markdownFilePath.map { MarkdownViewerTabState(filePath: $0) }
+                    )
+                }
                 var sessionID: String? = nil
                 if tab.kind == .claude, tab.isAlive {
                     if let pid = tab.processID {
