@@ -11,11 +11,15 @@ final class JJProvider: VCSProvider, @unchecked Sendable {
         self.configuredJJPath = configuredJJPath
     }
 
-    func createWorkspace(name: String, at path: URL, branch: String?) async throws -> TempestWorkspace {
+    func createWorkspace(name: String, at path: URL, branch: String?, useExistingBranch: Bool = false) async throws -> TempestWorkspace {
         try await runJJ(
             args: ["workspace", "add", path.path, "--name", name],
             in: repoPath
         )
+        if useExistingBranch, let branch = branch {
+            try await runJJ(args: ["git", "fetch", "-b", branch], in: path)
+            try await runJJ(args: ["new", branch], in: path)
+        }
         return TempestWorkspace(name: name, path: path, sourceRepo: repoPath)
     }
 

@@ -5,6 +5,7 @@ enum TempestError: LocalizedError {
     case jjNotFound
     case gitNotFound
     case claudeNotFound
+    case ghNotFound
     case cannotArchiveMainWorktree
     case workspaceAlreadyExists(name: String)
     case workspaceNotFound(name: String)
@@ -20,6 +21,8 @@ enum TempestError: LocalizedError {
             return "git binary not found. Install git or set gitPath in ~/.config/tempest/config.json."
         case .claudeNotFound:
             return "claude binary not found. Install Claude Code or set claudePath in ~/.config/tempest/config.json."
+        case .ghNotFound:
+            return "GitHub CLI (gh) not found. Install it with 'brew install gh' or set ghPath in ~/.config/tempest/config.json."
         case .cannotArchiveMainWorktree:
             return "Cannot archive the main worktree."
         case .workspaceAlreadyExists(let name):

@@ -52,4 +52,19 @@ final class AppConfigTests: XCTestCase {
         let loaded = try AppConfig.loadRepoPaths(from: reposFile)
         XCTAssertEqual(loaded, paths)
     }
+
+    func testGhPathRoundTrips() throws {
+        var config = AppConfig()
+        config.ghPath = "/opt/homebrew/bin/gh"
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("test-config-\(UUID()).json")
+        defer { try? FileManager.default.removeItem(at: url) }
+        try config.save(to: url)
+        let loaded = try AppConfig.load(from: url)
+        XCTAssertEqual(loaded.ghPath, "/opt/homebrew/bin/gh")
+    }
+
+    func testGhPathDefaultsToNil() {
+        let config = AppConfig()
+        XCTAssertNil(config.ghPath)
+    }
 }

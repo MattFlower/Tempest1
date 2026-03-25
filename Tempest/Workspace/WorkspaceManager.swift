@@ -15,6 +15,10 @@ final class WorkspaceManager {
     /// Updated by WorkspaceDetailView when pane structure changes.
     var paneStates: [String: PaneNode] = [:]
 
+    /// Pane recipes for workspaces that need a custom initial layout.
+    /// Keyed by workspace path string. Consumed (removed) by WorkspaceDetailView on appear.
+    var paneRecipes: [String: PaneRecipe] = [:]
+
     /// Saved state loaded at startup, consumed by WorkspaceDetailViews on appear.
     var savedSessionState: SessionState?
 
@@ -80,18 +84,17 @@ final class WorkspaceManager {
 
     // MARK: - Workspace Management
 
-    func createWorkspace(name: String, for repo: SourceRepo, branch: String? = nil) async throws {
+    func createWorkspace(name: String, for repo: SourceRepo, branch: String? = nil, useExistingBranch: Bool = false) async throws {
         guard let provider = providers[repo.path] else { return }
 
         let wsRoot = URL(fileURLWithPath: config.workspaceRoot)
             .appendingPathComponent(repo.slug)
             .appendingPathComponent(name)
 
-        // Ensure the parent directory exists
         let parentDir = wsRoot.deletingLastPathComponent()
         try FileManager.default.createDirectory(at: parentDir, withIntermediateDirectories: true)
 
-        let workspace = try await provider.createWorkspace(name: name, at: wsRoot, branch: branch)
+        let workspace = try await provider.createWorkspace(name: name, at: wsRoot, branch: branch, useExistingBranch: useExistingBranch)
         workspaces.append(workspace)
     }
 

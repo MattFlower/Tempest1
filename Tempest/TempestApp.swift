@@ -18,6 +18,7 @@ extension Notification.Name {
     static let newBrowserRequested = Notification.Name("newBrowserRequested")
     static let openURLInBrowserTab = Notification.Name("openURLInBrowserTab")
     static let markdownOpenRequested = Notification.Name("markdownOpenRequested")
+    static let prReviewRequested = Notification.Name("prReviewRequested")
     static let viewModeDashboardRequested = Notification.Name("viewModeDashboardRequested")
     static let viewModeTerminalRequested = Notification.Name("viewModeTerminalRequested")
     static let viewModeDiffRequested = Notification.Name("viewModeDiffRequested")
@@ -215,6 +216,11 @@ struct TempestApp: App {
                     NotificationCenter.default.post(name: .markdownOpenRequested, object: nil)
                 }
                 .keyboardShortcut("m", modifiers: [.command, .shift])
+
+                Button("PR Review") {
+                    NotificationCenter.default.post(name: .prReviewRequested, object: nil)
+                }
+                .keyboardShortcut("r", modifiers: [.command, .shift])
                 Button("Split Pane") {
                     NotificationCenter.default.post(name: .splitPaneRequested, object: nil)
                 }

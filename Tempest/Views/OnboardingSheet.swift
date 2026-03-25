@@ -8,6 +8,7 @@ struct OnboardingSheet: View {
     @State private var gitFound = false
     @State private var jjFound = false
     @State private var claudeFound = false
+    @State private var ghFound = false
     @State private var checking = true
 
     init(manager: WorkspaceManager, onComplete: @escaping () -> Void) {
@@ -52,6 +53,7 @@ struct OnboardingSheet: View {
                 BinaryCheckRow(name: "git", found: gitFound, checking: checking)
                 BinaryCheckRow(name: "jj", found: jjFound, checking: checking, optional: true)
                 BinaryCheckRow(name: "claude", found: claudeFound, checking: checking)
+                BinaryCheckRow(name: "gh", found: ghFound, checking: checking, optional: true)
             }
 
             Divider()
@@ -76,6 +78,7 @@ struct OnboardingSheet: View {
         gitFound = (try? resolver.resolve(binary: "git", configuredPath: manager.config.gitPath)) != nil
         jjFound = (try? resolver.resolve(binary: "jj", configuredPath: manager.config.jjPath)) != nil
         claudeFound = (try? resolver.resolve(binary: "claude", configuredPath: manager.config.claudePath)) != nil
+        ghFound = (try? resolver.resolve(binary: "gh", configuredPath: manager.config.ghPath)) != nil
         checking = false
     }
 }

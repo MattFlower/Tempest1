@@ -5,6 +5,7 @@ struct AppConfig: Codable, Equatable {
     var jjPath: String?
     var gitPath: String?
     var claudePath: String?
+    var ghPath: String?
     var claudeArgs: [String]
 
     nonisolated(unsafe) static var configDirURL: URL = {
@@ -29,6 +30,7 @@ struct AppConfig: Codable, Equatable {
         self.jjPath = nil
         self.gitPath = nil
         self.claudePath = nil
+        self.ghPath = nil
         self.claudeArgs = ["--dangerously-skip-permissions"]
     }
 

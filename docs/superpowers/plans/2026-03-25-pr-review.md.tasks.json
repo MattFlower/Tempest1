@@ -1,0 +1,16 @@
+{
+  "planPath": "docs/superpowers/plans/2026-03-25-pr-review.md",
+  "tasks": [
+    {"id": 0, "subject": "Task 0: Add ghPath to AppConfig and gh to startup checks", "status": "pending"},
+    {"id": 1, "subject": "Task 1: Add ghNotFound error case to TempestError", "status": "pending", "blockedBy": [0]},
+    {"id": 2, "subject": "Task 2: Create GitHubPRInfo model", "status": "pending", "blockedBy": [1]},
+    {"id": 3, "subject": "Task 3: Create PaneRecipe model", "status": "pending", "blockedBy": [2]},
+    {"id": 4, "subject": "Task 4: Extend VCS providers for existing branch checkout", "status": "pending", "blockedBy": [3]},
+    {"id": 5, "subject": "Task 5: Create PRReviewCoordinator", "status": "pending", "blockedBy": [4]},
+    {"id": 6, "subject": "Task 6: Create PRReviewSheet UI", "status": "pending", "blockedBy": [5]},
+    {"id": 7, "subject": "Task 7: Wire up PR Review button and pane recipe consumption", "status": "pending", "blockedBy": [6]},
+    {"id": 8, "subject": "Task 8: Add ⌘⇧R keyboard shortcut", "status": "pending", "blockedBy": [7]},
+    {"id": 9, "subject": "Task 9: Run full test suite and manual verification", "status": "pending", "blockedBy": [8]}
+  ],
+  "lastUpdated": "2026-03-25T12:30:00Z"
+}

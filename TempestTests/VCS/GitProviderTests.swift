@@ -130,6 +130,23 @@ final class GitProviderTests: XCTestCase {
         XCTAssertFalse(status.isEmpty)
     }
 
+    func testCreateWorkspaceOnExistingBranch() async throws {
+        let provider = GitProvider(repoPath: testRepoDir)
+
+        // Create a branch in the test repo
+        let resolver = PathResolver()
+        let gitPath = try resolver.resolve(binary: "git", configuredPath: nil)
+        try runProcess(gitPath, args: ["branch", "existing-feature"], in: testRepoDir)
+
+        let wsPath = testWorkspaceRoot.appendingPathComponent("existing-feature")
+        let workspace = try await provider.createWorkspace(
+            name: "existing-feature", at: wsPath, branch: "existing-feature", useExistingBranch: true
+        )
+
+        XCTAssertEqual(workspace.name, "existing-feature")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: wsPath.path))
+    }
+
     func testParseWorktreeListSingleWorktree() {
         let provider = GitProvider(repoPath: testRepoDir)
         let output = """

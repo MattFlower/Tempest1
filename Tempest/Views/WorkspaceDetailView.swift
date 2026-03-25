@@ -24,6 +24,7 @@ struct WorkspaceDetailView: View {
     @State private var viewMode: WorkspaceViewMode = .terminal
     @State private var showMarkdownQuickOpen = false
     @State private var showCommandPalette = false
+    @State private var showPRReview = false
     @Environment(\.historyStore) private var historyStore
 
     /// Only the selected workspace should respond to global keyboard shortcuts.
@@ -93,6 +94,7 @@ struct WorkspaceDetailView: View {
         .onAppear {
             sessionManager = SessionManager(config: manager.config)
             restoreSavedState()
+            consumePaneRecipe()
             startActivitySyncTimer()
         }
         .onDisappear {
@@ -182,6 +184,10 @@ struct WorkspaceDetailView: View {
                 guard isSelected else { return }
                 showCommandPalette.toggle()
             }
+            .onReceive(NotificationCenter.default.publisher(for: .prReviewRequested)) { _ in
+                guard isSelected else { return }
+                showPRReview = true
+            }
     }
 
     // MARK: - Toolbar Content
@@ -219,6 +225,7 @@ struct WorkspaceDetailView: View {
             onSplitBrowser: { splitWithBrowser() },
             onSplitHistory: { splitWithHistory() },
             onSplitMarkdown: { showMarkdownQuickOpen = true },
+            onPRReview: { showPRReview = true },
             onArchive: { showArchiveConfirmation = true }
         )
         .confirmationDialog(
@@ -246,6 +253,13 @@ struct WorkspaceDetailView: View {
                     showMarkdownQuickOpen = false
                 }
             )
+        }
+        .sheet(isPresented: $showPRReview) {
+            if let repo = manager.repos.first(where: { $0.path == workspace.sourceRepo }) {
+                PRReviewSheet(manager: manager, repo: repo) {
+                    showPRReview = false
+                }
+            }
         }
     }
 
@@ -327,6 +341,68 @@ struct WorkspaceDetailView: View {
     }
 
     // MARK: - Tab Actions
+
+    private func consumePaneRecipe() {
+        let pathKey = workspace.path.path
+        guard let recipe = manager.paneRecipes[pathKey] else { return }
+        manager.paneRecipes.removeValue(forKey: pathKey)
+
+        guard let sm = sessionManager else { return }
+        guard rootNode == nil else { return }
+
+        var panes: [Pane] = []
+        for item in recipe.panes {
+            let tab: PaneTab
+            switch item.kind {
+            case .shell:
+                shellCounter += 1
+                let state = sm.createShellSession(in: workspace.path)
+                let label = shellCounter == 1 ? "Shell" : "Shell \(shellCounter)"
+                tab = PaneTab(terminalState: state, kind: .shell, label: label)
+                state.onClose = { [tabID = tab.id] _ in markTabExited(tabID) }
+            case .claude:
+                do {
+                    claudeCounter += 1
+                    let (state, settingsPath) = try sm.createNewHookedSession(in: workspace.path)
+                    let label = claudeCounter == 1 ? "Claude" : "Claude \(claudeCounter)"
+                    var claudeTab = PaneTab(terminalState: state, kind: .claude, label: label)
+                    claudeTab.settingsFilePath = settingsPath
+                    state.onClose = { [tabID = claudeTab.id] _ in markTabExited(tabID) }
+                    tab = claudeTab
+                } catch {
+                    errorMessage = error.localizedDescription
+                    continue
+                }
+            case .browser:
+                let browserState = BrowserTabState()
+                if let url = item.url {
+                    browserState.loadURL(url)
+                }
+                tab = PaneTab(browserState: browserState, kind: .browser, label: "Browser")
+            case .historyViewer:
+                tab = PaneTab(kind: .historyViewer, label: "Chat History")
+            case .markdownViewer:
+                tab = PaneTab(kind: .markdownViewer, label: "Markdown")
+            }
+            let pane = Pane(tabs: [tab], selectedTabID: tab.id)
+            panes.append(pane)
+        }
+
+        guard !panes.isEmpty else { return }
+        if panes.count == 1 {
+            rootNode = .leaf(panes[0])
+        } else {
+            let ratio = 1.0 / CGFloat(panes.count)
+            rootNode = .split(
+                id: UUID(),
+                children: panes.map { .leaf($0) },
+                ratios: Array(repeating: ratio, count: panes.count)
+            )
+        }
+        focusedPaneID = panes.first?.id
+        updateWorkspaceStatus()
+        syncPaneStateToManager()
+    }
 
     private func addHistoryTab() {
         let tab = PaneTab(kind: .historyViewer, label: "Chat History")
@@ -1159,6 +1235,7 @@ struct WorkspaceToolbar: View {
     let onSplitBrowser: () -> Void
     let onSplitHistory: () -> Void
     let onSplitMarkdown: () -> Void
+    let onPRReview: () -> Void
     let onArchive: () -> Void
 
     var body: some View {
@@ -1199,6 +1276,12 @@ struct WorkspaceToolbar: View {
                 }
                 .accessibilityIdentifier("split-pane-button")
             }
+
+            Button { onPRReview() } label: {
+                Label("PR Review", systemImage: "arrow.triangle.pull")
+            }
+            .help("Review a Pull Request")
+            .accessibilityIdentifier("pr-review-button")
 
             Button(role: .destructive) { onArchive() } label: {
                 Image(systemName: "archivebox")
@@ -1326,6 +1409,7 @@ private struct BrowserAndViewModeNotificationHandlers: ViewModifier {
     let onViewModeDashboard: () -> Void
     let onViewModeTerminal: () -> Void
     let onViewModeDiff: () -> Void
+    let onPRReview: () -> Void
 
     func body(content: Content) -> some View {
         content
@@ -1358,6 +1442,10 @@ private struct BrowserAndViewModeNotificationHandlers: ViewModifier {
                 guard isSelected else { return }
                 onViewModeDiff()
             }
+            .onReceive(NotificationCenter.default.publisher(for: .prReviewRequested)) { _ in
+                guard isSelected else { return }
+                onPRReview()
+            }
     }
 }
 
@@ -1380,6 +1468,7 @@ private struct WorkspaceNotificationHandlers: ViewModifier {
     let onViewModeDashboard: () -> Void
     let onViewModeTerminal: () -> Void
     let onViewModeDiff: () -> Void
+    let onPRReview: () -> Void
 
     func body(content: Content) -> some View {
         content
@@ -1403,7 +1492,8 @@ private struct WorkspaceNotificationHandlers: ViewModifier {
                 onOpenURL: onOpenURL,
                 onViewModeDashboard: onViewModeDashboard,
                 onViewModeTerminal: onViewModeTerminal,
-                onViewModeDiff: onViewModeDiff
+                onViewModeDiff: onViewModeDiff,
+                onPRReview: onPRReview
             ))
     }
 }

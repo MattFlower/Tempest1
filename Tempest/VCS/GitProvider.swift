@@ -11,12 +11,19 @@ final class GitProvider: VCSProvider, @unchecked Sendable {
         self.configuredGitPath = configuredGitPath
     }
 
-    func createWorkspace(name: String, at path: URL, branch: String?) async throws -> TempestWorkspace {
+    func createWorkspace(name: String, at path: URL, branch: String?, useExistingBranch: Bool = false) async throws -> TempestWorkspace {
         let branchName = branch ?? name
-        try await runGit(
-            args: ["worktree", "add", path.path, "-b", branchName],
-            in: repoPath
-        )
+        if useExistingBranch {
+            try await runGit(
+                args: ["worktree", "add", path.path, branchName],
+                in: repoPath
+            )
+        } else {
+            try await runGit(
+                args: ["worktree", "add", path.path, "-b", branchName],
+                in: repoPath
+            )
+        }
         return TempestWorkspace(name: name, path: path, sourceRepo: repoPath)
     }
 
