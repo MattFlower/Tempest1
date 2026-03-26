@@ -24,6 +24,10 @@ final class WorkspaceManager {
     /// Saved state loaded at startup, consumed by WorkspaceDetailViews on appear.
     var savedSessionState: SessionState?
 
+    /// Per-workspace PR state, keyed by workspace path string.
+    /// Tracks bookmark name (jj) and PR URL after first Open PR.
+    var prStates: [String: OpenPRState] = [:]
+
     /// Per-repo bookmark managers, keyed by source repo URL.
     /// Multiple workspaces from the same repo share one manager.
     private var bookmarkManagers: [URL: BookmarkManager] = [:]
