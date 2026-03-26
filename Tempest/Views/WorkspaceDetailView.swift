@@ -24,6 +24,7 @@ struct WorkspaceDetailView: View {
     @State private var viewMode: WorkspaceViewMode = .terminal
     @State private var paletteMode: PaletteMode?
     @State private var showPRReview = false
+    @State private var showOpenPR = false
     @Environment(\.historyStore) private var historyStore
 
     /// Only the selected workspace should respond to global keyboard shortcuts.
@@ -146,7 +147,7 @@ struct WorkspaceDetailView: View {
     }
 
     private var mainContentWithPaneNotifications: some View {
-        mainContent
+        mainContentWithPaneNotifications2
             .onReceive(NotificationCenter.default.publisher(for: .splitPaneRequested)) { _ in
                 guard isSelected else { return }
                 splitFocusedPane()
@@ -179,6 +180,10 @@ struct WorkspaceDetailView: View {
                 guard isSelected else { return }
                 closeSelectedTabInFocusedPane()
             }
+    }
+
+    private var mainContentWithPaneNotifications2: some View {
+        mainContent
             .onReceive(NotificationCenter.default.publisher(for: .resizePaneLeftRequested)) { _ in
                 guard isSelected else { return }
                 resizeFocused(direction: -1)
@@ -210,6 +215,10 @@ struct WorkspaceDetailView: View {
             .onReceive(NotificationCenter.default.publisher(for: .prReviewRequested)) { _ in
                 guard isSelected else { return }
                 showPRReview = true
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .openPRRequested)) { _ in
+                guard isSelected else { return }
+                handleOpenPR()
             }
     }
 
@@ -246,6 +255,8 @@ struct WorkspaceDetailView: View {
             onSplitClaude: { splitWithSession() },
             onSplitBrowser: { splitWithBrowser() },
             onSplitHistory: { splitWithHistory() },
+            onOpenPR: { handleOpenPR() },
+            hasOpenPR: manager.prStates[workspace.path.path] != nil,
             onPRReview: { showPRReview = true },
             onArchive: { showArchiveConfirmation = true }
         )
@@ -264,6 +275,25 @@ struct WorkspaceDetailView: View {
                 PRReviewSheet(manager: manager, repo: repo) {
                     showPRReview = false
                 }
+            }
+        }
+        .sheet(isPresented: $showOpenPR) {
+            if let repo = manager.repos.first(where: { $0.path == workspace.sourceRepo }),
+               let vcsType = manager.vcsType(for: repo) {
+                OpenPRSheet(
+                    manager: manager,
+                    workspace: workspace,
+                    repo: repo,
+                    vcsType: vcsType,
+                    onDismiss: { showOpenPR = false },
+                    onPRCreated: { url in
+                        NotificationCenter.default.post(
+                            name: .openURLInBrowserTab,
+                            object: nil,
+                            userInfo: ["url": url]
+                        )
+                    }
+                )
             }
         }
     }
@@ -1071,6 +1101,10 @@ struct WorkspaceDetailView: View {
             NotificationCenter.default.post(name: .toggleSidebarRequested, object: nil)
         })
 
+        commands.append(PaletteCommand(id: "openPR", label: "Open PR", shortcutHint: "⌘⌥R") { _ in
+            handleOpenPR()
+        })
+
         // App-level commands (via notifications)
         commands.append(PaletteCommand(id: "openRepo", label: "Open Repository...", shortcutHint: "⌘O") { _ in
             NotificationCenter.default.post(name: .openRepositoryRequested, object: nil)
@@ -1307,6 +1341,26 @@ struct WorkspaceDetailView: View {
         }
     }
 
+    private func handleOpenPR() {
+        if let prState = manager.prStates[workspace.path.path] {
+            updatePR(bookmarkName: prState.bookmarkName)
+        } else {
+            showOpenPR = true
+        }
+    }
+
+    private func updatePR(bookmarkName: String?) {
+        guard let repo = manager.repos.first(where: { $0.path == workspace.sourceRepo }) else { return }
+        Task {
+            do {
+                let coordinator = OpenPRCoordinator(manager: manager)
+                try await coordinator.updatePR(workspace: workspace, repo: repo, bookmarkName: bookmarkName)
+            } catch {
+                manager.errorMessage = error.localizedDescription
+            }
+        }
+    }
+
     private func archiveWorkspace() {
         Task {
             do {
@@ -1332,6 +1386,8 @@ struct WorkspaceToolbar: View {
     let onSplitClaude: () -> Void
     let onSplitBrowser: () -> Void
     let onSplitHistory: () -> Void
+    let onOpenPR: () -> Void
+    let hasOpenPR: Bool
     let onPRReview: () -> Void
     let onArchive: () -> Void
 
@@ -1372,11 +1428,14 @@ struct WorkspaceToolbar: View {
                 .accessibilityIdentifier("split-pane-button")
             }
 
-            Button { onPRReview() } label: {
-                Label("PR Review", systemImage: "arrow.triangle.pull")
+            Menu {
+                Button(hasOpenPR ? "Update PR" : "Open PR") { onOpenPR() }
+                Button("PR Review") { onPRReview() }
+            } label: {
+                Label("PR", systemImage: "arrow.triangle.pull")
             }
-            .help("Review a Pull Request")
-            .accessibilityIdentifier("pr-review-button")
+            .help("Pull Request actions")
+            .accessibilityIdentifier("pr-menu-button")
 
             Button(role: .destructive) { onArchive() } label: {
                 Image(systemName: "archivebox")
@@ -1504,6 +1563,7 @@ private struct BrowserAndViewModeNotificationHandlers: ViewModifier {
     let onViewModeDashboard: () -> Void
     let onViewModeTerminal: () -> Void
     let onViewModeDiff: () -> Void
+    let onOpenPR: () -> Void
     let onPRReview: () -> Void
 
     func body(content: Content) -> some View {
@@ -1537,6 +1597,10 @@ private struct BrowserAndViewModeNotificationHandlers: ViewModifier {
                 guard isSelected else { return }
                 onViewModeDiff()
             }
+            .onReceive(NotificationCenter.default.publisher(for: .openPRRequested)) { _ in
+                guard isSelected else { return }
+                onOpenPR()
+            }
             .onReceive(NotificationCenter.default.publisher(for: .prReviewRequested)) { _ in
                 guard isSelected else { return }
                 onPRReview()
@@ -1563,6 +1627,7 @@ private struct WorkspaceNotificationHandlers: ViewModifier {
     let onViewModeDashboard: () -> Void
     let onViewModeTerminal: () -> Void
     let onViewModeDiff: () -> Void
+    let onOpenPR: () -> Void
     let onPRReview: () -> Void
 
     func body(content: Content) -> some View {
@@ -1588,6 +1653,7 @@ private struct WorkspaceNotificationHandlers: ViewModifier {
                 onViewModeDashboard: onViewModeDashboard,
                 onViewModeTerminal: onViewModeTerminal,
                 onViewModeDiff: onViewModeDiff,
+                onOpenPR: onOpenPR,
                 onPRReview: onPRReview
             ))
     }
