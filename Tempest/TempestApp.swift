@@ -22,6 +22,7 @@ extension Notification.Name {
     static let fileOpenRequested = Notification.Name("fileOpenRequested")
     static let openPRRequested = Notification.Name("openPRRequested")
     static let prReviewRequested = Notification.Name("prReviewRequested")
+    static let viewPRRequested = Notification.Name("viewPRRequested")
     static let viewModeDashboardRequested = Notification.Name("viewModeDashboardRequested")
     static let viewModeTerminalRequested = Notification.Name("viewModeTerminalRequested")
     static let viewModeDiffRequested = Notification.Name("viewModeDiffRequested")
@@ -230,6 +231,10 @@ struct TempestApp: App {
                     NotificationCenter.default.post(name: .openPRRequested, object: nil)
                 }
                 .keyboardShortcut("r", modifiers: [.command, .option])
+
+                Button("View PR in Browser") {
+                    NotificationCenter.default.post(name: .viewPRRequested, object: nil)
+                }
 
                 Button("PR Review") {
                     NotificationCenter.default.post(name: .prReviewRequested, object: nil)

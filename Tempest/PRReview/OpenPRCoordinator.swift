@@ -25,6 +25,52 @@ final class OpenPRCoordinator {
         return prURL
     }
 
+    /// Look up the PR URL for the current branch/bookmark using `gh pr view`.
+    /// Returns the PR URL string, or throws if no PR exists.
+    func lookupPRURL(workspace: TempestWorkspace, repo: SourceRepo) async throws -> String {
+        let gitPath = try pathResolver.resolve(binary: "git", configuredPath: manager.config.gitPath)
+        let remoteURL = try await runCommand(gitPath, args: ["remote", "get-url", "origin"], in: repo.path)
+
+        guard let ownerRepo = PRReviewCoordinator.parseGitHubRemote(remoteURL) else {
+            throw TempestError.commandFailed(
+                command: "git remote", exitCode: 1,
+                stderr: "Could not parse GitHub remote from '\(remoteURL)'"
+            )
+        }
+
+        let provider = manager.vcsProvider(for: workspace)
+        guard let branch = try await provider?.bookmarkName(for: workspace) else {
+            throw TempestError.commandFailed(
+                command: "gh pr view", exitCode: 1,
+                stderr: "No branch or bookmark found for the current workspace."
+            )
+        }
+
+        let ghPath: String
+        do {
+            ghPath = try pathResolver.resolve(binary: "gh", configuredPath: manager.config.ghPath)
+        } catch {
+            throw TempestError.ghNotFound
+        }
+
+        let json = try await runCommand(
+            ghPath,
+            args: ["pr", "view", branch, "--repo", ownerRepo, "--json", "url"],
+            in: repo.path
+        )
+
+        guard let data = json.data(using: .utf8),
+              let parsed = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let url = parsed["url"] as? String else {
+            throw TempestError.commandFailed(
+                command: "gh pr view", exitCode: 1,
+                stderr: "Could not parse PR URL from GitHub CLI output."
+            )
+        }
+
+        return url
+    }
+
     /// Push updated changes for an existing PR (no PR creation).
     func updatePR(workspace: TempestWorkspace, repo: SourceRepo, bookmarkName: String?) async throws {
         let vcsType = manager.vcsType(for: repo)

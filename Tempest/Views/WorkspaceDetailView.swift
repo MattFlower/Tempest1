@@ -220,6 +220,10 @@ struct WorkspaceDetailView: View {
                 guard isSelected else { return }
                 handleOpenPR()
             }
+            .onReceive(NotificationCenter.default.publisher(for: .viewPRRequested)) { _ in
+                guard isSelected else { return }
+                handleViewPR()
+            }
     }
 
     // MARK: - Toolbar Content
@@ -257,6 +261,7 @@ struct WorkspaceDetailView: View {
             onSplitHistory: { splitWithHistory() },
             onOpenPR: { handleOpenPR() },
             hasOpenPR: manager.prStates[workspace.path.path] != nil,
+            onViewPR: { handleViewPR() },
             onPRReview: { showPRReview = true },
             onArchive: { showArchiveConfirmation = true }
         )
@@ -1105,6 +1110,10 @@ struct WorkspaceDetailView: View {
             handleOpenPR()
         })
 
+        commands.append(PaletteCommand(id: "viewPR", label: "View PR in Browser") { _ in
+            handleViewPR()
+        })
+
         // App-level commands (via notifications)
         commands.append(PaletteCommand(id: "openRepo", label: "Open Repository...", shortcutHint: "⌘O") { _ in
             NotificationCenter.default.post(name: .openRepositoryRequested, object: nil)
@@ -1349,6 +1358,41 @@ struct WorkspaceDetailView: View {
         }
     }
 
+    private func handleViewPR() {
+        // Fast path: PR URL already known
+        if let prState = manager.prStates[workspace.path.path] {
+            addBrowserTab(url: prState.prURL)
+            return
+        }
+
+        // Slow path: discover via gh CLI
+        guard let repo = manager.repos.first(where: { $0.path == workspace.sourceRepo }) else { return }
+
+        Task {
+            do {
+                let coordinator = OpenPRCoordinator(manager: manager)
+                let url = try await coordinator.lookupPRURL(workspace: workspace, repo: repo)
+
+                // Cache for future use
+                let vcsType = manager.vcsType(for: repo)
+                let bookmarkName: String?
+                if vcsType == .jj {
+                    bookmarkName = try? await manager.vcsProvider(for: workspace)?.bookmarkName(for: workspace)
+                } else {
+                    bookmarkName = nil
+                }
+                manager.prStates[workspace.path.path] = OpenPRState(
+                    bookmarkName: bookmarkName,
+                    prURL: url
+                )
+
+                addBrowserTab(url: url)
+            } catch {
+                errorMessage = error.localizedDescription
+            }
+        }
+    }
+
     private func updatePR(bookmarkName: String?) {
         guard let repo = manager.repos.first(where: { $0.path == workspace.sourceRepo }) else { return }
         Task {
@@ -1388,6 +1432,7 @@ struct WorkspaceToolbar: View {
     let onSplitHistory: () -> Void
     let onOpenPR: () -> Void
     let hasOpenPR: Bool
+    let onViewPR: () -> Void
     let onPRReview: () -> Void
     let onArchive: () -> Void
 
@@ -1430,6 +1475,7 @@ struct WorkspaceToolbar: View {
 
             Menu {
                 Button(hasOpenPR ? "Update PR" : "Open PR") { onOpenPR() }
+                Button("View PR in Browser") { onViewPR() }
                 Button("PR Review") { onPRReview() }
             } label: {
                 Label("PR", systemImage: "arrow.triangle.pull")
@@ -1564,6 +1610,7 @@ private struct BrowserAndViewModeNotificationHandlers: ViewModifier {
     let onViewModeTerminal: () -> Void
     let onViewModeDiff: () -> Void
     let onOpenPR: () -> Void
+    let onViewPR: () -> Void
     let onPRReview: () -> Void
 
     func body(content: Content) -> some View {
@@ -1601,6 +1648,10 @@ private struct BrowserAndViewModeNotificationHandlers: ViewModifier {
                 guard isSelected else { return }
                 onOpenPR()
             }
+            .onReceive(NotificationCenter.default.publisher(for: .viewPRRequested)) { _ in
+                guard isSelected else { return }
+                onViewPR()
+            }
             .onReceive(NotificationCenter.default.publisher(for: .prReviewRequested)) { _ in
                 guard isSelected else { return }
                 onPRReview()
@@ -1628,6 +1679,7 @@ private struct WorkspaceNotificationHandlers: ViewModifier {
     let onViewModeTerminal: () -> Void
     let onViewModeDiff: () -> Void
     let onOpenPR: () -> Void
+    let onViewPR: () -> Void
     let onPRReview: () -> Void
 
     func body(content: Content) -> some View {
@@ -1654,6 +1706,7 @@ private struct WorkspaceNotificationHandlers: ViewModifier {
                 onViewModeTerminal: onViewModeTerminal,
                 onViewModeDiff: onViewModeDiff,
                 onOpenPR: onOpenPR,
+                onViewPR: onViewPR,
                 onPRReview: onPRReview
             ))
     }
