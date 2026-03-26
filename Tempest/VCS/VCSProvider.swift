@@ -11,4 +11,11 @@ protocol VCSProvider: Sendable {
     func archiveWorkspace(_ workspace: TempestWorkspace) async throws
     func diff(for workspace: TempestWorkspace, contextLines: Int) async throws -> String
     func status(for workspace: TempestWorkspace) async throws -> String
+    func bookmarkName(for workspace: TempestWorkspace) async throws -> String?
+    func diffStats(for workspace: TempestWorkspace) async throws -> DiffStats
+}
+
+extension VCSProvider {
+    func bookmarkName(for workspace: TempestWorkspace) async throws -> String? { nil }
+    func diffStats(for workspace: TempestWorkspace) async throws -> DiffStats { DiffStats(additions: 0, deletions: 0) }
 }

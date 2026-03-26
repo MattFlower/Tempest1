@@ -26,6 +26,7 @@ extension Notification.Name {
     static let viewModeDiffRequested = Notification.Name("viewModeDiffRequested")
     static let commandPaletteRequested = Notification.Name("commandPaletteRequested")
     static let openRepositoryRequested = Notification.Name("openRepositoryRequested")
+    static let toggleSidebarRequested = Notification.Name("toggleSidebarRequested")
 }
 
 /// Quit the app when the last window closes.
@@ -56,6 +57,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             // before the terminal view can see it.
             window.autorecalculatesKeyViewLoop = false
             window.setFrameAutosaveName("TempestMainWindow")
+
+            // Make the sidebar flush with the window edges
+            window.titlebarAppearsTransparent = true
+            window.titlebarSeparatorStyle = .none
 
             // Hide windows during unit tests — they only need the host process
             if isUnitTesting {
@@ -112,6 +117,7 @@ struct TempestApp: App {
                         await manager.addRepoIfExists(atPath: testRepo)
                     }
                     await manager.loadRepos()
+                    manager.loadSidebarCache()
                     manager.loadSessionState(from: sessionStateManager)
 
                     let store = HistoryStore()
@@ -303,9 +309,7 @@ struct TempestApp: App {
 
             CommandGroup(after: .sidebar) {
                 Button("Toggle Sidebar") {
-                    NSApp.keyWindow?.firstResponder?.tryToPerform(
-                        #selector(NSSplitViewController.toggleSidebar(_:)), with: nil
-                    )
+                    NotificationCenter.default.post(name: .toggleSidebarRequested, object: nil)
                 }
                 .keyboardShortcut("\\")
 

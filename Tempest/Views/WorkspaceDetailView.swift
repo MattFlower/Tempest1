@@ -1068,9 +1068,7 @@ struct WorkspaceDetailView: View {
 
         // Sidebar toggle
         commands.append(PaletteCommand(id: "toggleSidebar", label: "Toggle Sidebar", shortcutHint: "\\") { _ in
-            NSApp.keyWindow?.firstResponder?.tryToPerform(
-                #selector(NSSplitViewController.toggleSidebar(_:)), with: nil
-            )
+            NotificationCenter.default.post(name: .toggleSidebarRequested, object: nil)
         })
 
         // App-level commands (via notifications)

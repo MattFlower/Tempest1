@@ -4,6 +4,7 @@ struct SourceRepo: Identifiable {
     let id: UUID
     let path: URL
     let name: String
+    var isExpanded: Bool = true
 
     init(path: URL) {
         self.id = UUID()

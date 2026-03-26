@@ -3,11 +3,45 @@ import SwiftUI
 struct ContentView: View {
     @State var manager: WorkspaceManager
     let activityTracker: SessionActivityTracker
+    @State private var sidebarWidth: CGFloat = 240
+    @State private var isSidebarVisible = true
+    @State private var isDraggingSidebar = false
+
+    private let minSidebarWidth: CGFloat = 180
+    private let maxSidebarWidth: CGFloat = 400
 
     var body: some View {
-        NavigationSplitView {
-            SidebarView(manager: manager)
-        } detail: {
+        HStack(spacing: 0) {
+            if isSidebarVisible {
+                SidebarView(manager: manager)
+                    .frame(width: sidebarWidth)
+
+                // Draggable divider
+                Rectangle()
+                    .fill(isDraggingSidebar ? Color.accentColor.opacity(0.5) : Color.white.opacity(0.08))
+                    .frame(width: 1)
+                    .contentShape(Rectangle().inset(by: -3))
+                    .onHover { hovering in
+                        if hovering {
+                            NSCursor.resizeLeftRight.push()
+                        } else {
+                            NSCursor.pop()
+                        }
+                    }
+                    .gesture(
+                        DragGesture(minimumDistance: 1)
+                            .onChanged { value in
+                                isDraggingSidebar = true
+                                let newWidth = sidebarWidth + value.translation.width
+                                sidebarWidth = min(max(newWidth, minSidebarWidth), maxSidebarWidth)
+                            }
+                            .onEnded { _ in
+                                isDraggingSidebar = false
+                            }
+                    )
+            }
+
+            // Detail area
             VStack(spacing: 0) {
                 ZStack {
                     // Keep all workspace views with active sessions alive so terminals
@@ -38,5 +72,10 @@ struct ContentView: View {
         }
         .frame(minWidth: 900, minHeight: 600)
         .accessibilityIdentifier("main-split-view")
+        .onReceive(NotificationCenter.default.publisher(for: .toggleSidebarRequested)) { _ in
+            withAnimation(.easeInOut(duration: 0.2)) {
+                isSidebarVisible.toggle()
+            }
+        }
     }
 }

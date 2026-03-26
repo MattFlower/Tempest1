@@ -53,6 +53,41 @@ final class JJProvider: VCSProvider, @unchecked Sendable {
         try await runJJ(args: ["log", "--limit", "5"], in: workspace.path)
     }
 
+    func bookmarkName(for workspace: TempestWorkspace) async throws -> String? {
+        let output = try await runJJ(args: ["log", "-r", "@", "--no-graph", "-T", "bookmarks"], in: workspace.path)
+        let trimmed = output.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        // May contain multiple bookmarks separated by spaces; return the first
+        return trimmed.components(separatedBy: .whitespaces).first
+    }
+
+    func diffStats(for workspace: TempestWorkspace) async throws -> DiffStats {
+        let output = try await runJJ(args: ["diff", "--stat", "--from", "trunk()"], in: workspace.path)
+        return Self.parseDiffStatSummary(output)
+    }
+
+    static func parseDiffStatSummary(_ output: String) -> DiffStats {
+        // The last line looks like: "2 files changed, 6 insertions(+), 4 deletions(-)"
+        // Or just insertions or just deletions
+        guard let lastLine = output.split(separator: "\n").last.map(String.init) else {
+            return DiffStats(additions: 0, deletions: 0)
+        }
+
+        var additions = 0
+        var deletions = 0
+
+        if let range = lastLine.range(of: #"(\d+) insertion"#, options: .regularExpression) {
+            let numStr = lastLine[range].prefix(while: { $0.isNumber })
+            additions = Int(numStr) ?? 0
+        }
+        if let range = lastLine.range(of: #"(\d+) deletion"#, options: .regularExpression) {
+            let numStr = lastLine[range].prefix(while: { $0.isNumber })
+            deletions = Int(numStr) ?? 0
+        }
+
+        return DiffStats(additions: additions, deletions: deletions)
+    }
+
     // MARK: - Private
 
     @discardableResult

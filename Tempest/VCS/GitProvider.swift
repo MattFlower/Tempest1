@@ -53,6 +53,48 @@ final class GitProvider: VCSProvider, @unchecked Sendable {
         try await runGit(args: ["log", "--oneline", "-5"], in: workspace.path)
     }
 
+    func bookmarkName(for workspace: TempestWorkspace) async throws -> String? {
+        let output = try await runGit(args: ["rev-parse", "--abbrev-ref", "HEAD"], in: workspace.path)
+        let trimmed = output.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed == "HEAD" ? nil : trimmed
+    }
+
+    func diffStats(for workspace: TempestWorkspace) async throws -> DiffStats {
+        let baseBranch = try await detectBaseBranch(in: workspace.path)
+        let output = try await runGit(args: ["diff", "--stat", baseBranch], in: workspace.path)
+        return Self.parseDiffStatSummary(output)
+    }
+
+    private func detectBaseBranch(in directory: URL) async throws -> String {
+        // Try "main" first, then fall back to "master"
+        do {
+            try await runGit(args: ["rev-parse", "--verify", "main"], in: directory)
+            return "main"
+        } catch {
+            return "master"
+        }
+    }
+
+    static func parseDiffStatSummary(_ output: String) -> DiffStats {
+        guard let lastLine = output.split(separator: "\n").last.map(String.init) else {
+            return DiffStats(additions: 0, deletions: 0)
+        }
+
+        var additions = 0
+        var deletions = 0
+
+        if let range = lastLine.range(of: #"(\d+) insertion"#, options: .regularExpression) {
+            let numStr = lastLine[range].prefix(while: { $0.isNumber })
+            additions = Int(numStr) ?? 0
+        }
+        if let range = lastLine.range(of: #"(\d+) deletion"#, options: .regularExpression) {
+            let numStr = lastLine[range].prefix(while: { $0.isNumber })
+            deletions = Int(numStr) ?? 0
+        }
+
+        return DiffStats(additions: additions, deletions: deletions)
+    }
+
     // MARK: - Parsing
 
     /// Parse `git worktree list --porcelain` output into workspace names.

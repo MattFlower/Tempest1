@@ -7,8 +7,10 @@ final class WorkspaceManager {
     var workspaces: [TempestWorkspace] = []
     var selectedWorkspaceID: UUID?
     var errorMessage: String?
+    var sidebarInfo: [UUID: WorkspaceSidebarInfo] = [:]
 
     private var providers: [URL: VCSProvider] = [:]
+    private var sidebarRefreshTask: Task<Void, Never>?
     var config: AppConfig
 
     /// Per-workspace pane tree, keyed by workspace path string.
@@ -145,6 +147,121 @@ final class WorkspaceManager {
 
     func vcsProvider(for workspace: TempestWorkspace) -> VCSProvider? {
         providers[workspace.sourceRepo]
+    }
+
+    // MARK: - Sidebar Info
+
+    private var previousStatuses: [UUID: WorkspaceStatus] = [:]
+
+    private static var sidebarCacheURL: URL {
+        AppConfig.configDirURL.appendingPathComponent("sidebar-cache.json")
+    }
+
+    func refreshSidebarInfo(for workspace: TempestWorkspace) async {
+        guard let provider = providers[workspace.sourceRepo] else { return }
+        do {
+            let bookmark = try await provider.bookmarkName(for: workspace)
+            let stats = try await provider.diffStats(for: workspace)
+            let info = WorkspaceSidebarInfo(
+                bookmarkName: bookmark,
+                diffStats: stats,
+                fetchedAt: Date()
+            )
+            sidebarInfo[workspace.id] = info
+            saveSidebarCacheEntry(info, forPath: workspace.path.path)
+        } catch {
+            // Keep existing cached data on error, only update fetchedAt
+            if var existing = sidebarInfo[workspace.id] {
+                existing.fetchedAt = Date()
+                sidebarInfo[workspace.id] = existing
+            }
+        }
+    }
+
+    func startSidebarRefresh() {
+        sidebarRefreshTask?.cancel()
+
+        sidebarRefreshTask = Task {
+            // Initial full refresh
+            for workspace in workspaces {
+                await refreshSidebarInfo(for: workspace)
+            }
+
+            // Smart polling loop
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(15))
+
+                for workspace in workspaces {
+                    let prevStatus = previousStatuses[workspace.id]
+                    let wasWorking = prevStatus == .working || prevStatus == .needsInput
+                    let isNowIdle = workspace.status != .working && workspace.status != .needsInput
+
+                    let secondsSinceRefresh: Double
+                    if let info = sidebarInfo[workspace.id] {
+                        secondsSinceRefresh = -info.fetchedAt.timeIntervalSinceNow
+                    } else {
+                        secondsSinceRefresh = .infinity
+                    }
+
+                    let shouldRefresh: Bool
+                    if wasWorking && isNowIdle {
+                        shouldRefresh = true
+                    } else if workspace.status == .working || workspace.status == .needsInput {
+                        shouldRefresh = secondsSinceRefresh >= 60
+                    } else {
+                        shouldRefresh = secondsSinceRefresh >= 600
+                    }
+
+                    previousStatuses[workspace.id] = workspace.status
+
+                    if shouldRefresh {
+                        await refreshSidebarInfo(for: workspace)
+                    }
+                }
+            }
+        }
+    }
+
+    func keyboardShortcutIndex(for workspace: TempestWorkspace) -> Int? {
+        guard let index = workspaces.firstIndex(where: { $0.id == workspace.id }) else { return nil }
+        let oneBasedIndex = index + 1
+        return oneBasedIndex <= 9 ? oneBasedIndex : nil
+    }
+
+    // MARK: - Sidebar Cache Persistence
+
+    func loadSidebarCache() {
+        let url = Self.sidebarCacheURL
+        guard FileManager.default.fileExists(atPath: url.path),
+              let data = try? Data(contentsOf: url),
+              let cache = try? JSONDecoder().decode([String: WorkspaceSidebarInfo].self, from: data)
+        else { return }
+
+        for workspace in workspaces {
+            if let cached = cache[workspace.path.path] {
+                sidebarInfo[workspace.id] = cached
+            }
+        }
+    }
+
+    private func saveSidebarCacheEntry(_ info: WorkspaceSidebarInfo, forPath path: String) {
+        let url = Self.sidebarCacheURL
+        var cache: [String: WorkspaceSidebarInfo] = [:]
+
+        if let data = try? Data(contentsOf: url),
+           let existing = try? JSONDecoder().decode([String: WorkspaceSidebarInfo].self, from: data) {
+            cache = existing
+        }
+
+        cache[path] = info
+
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .prettyPrinted
+        if let data = try? encoder.encode(cache) {
+            let dir = url.deletingLastPathComponent()
+            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            try? data.write(to: url, options: .atomic)
+        }
     }
 
     // MARK: - Persistence
