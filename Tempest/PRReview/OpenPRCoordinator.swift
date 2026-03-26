@@ -11,8 +11,34 @@ final class OpenPRCoordinator {
 
     // MARK: - Public API
 
+    /// Compute the default PR title and body for the given workspace.
+    func defaultTitleAndBody(workspace: TempestWorkspace, repo: SourceRepo, bookmarkName: String?) async throws -> (title: String, body: String) {
+        let vcsType = manager.vcsType(for: repo)
+
+        if vcsType == .jj, let bookmark = bookmarkName {
+            let title = bookmark
+                .replacingOccurrences(of: "-", with: " ")
+                .replacingOccurrences(of: "_", with: " ")
+
+            let jjPath = try pathResolver.resolve(binary: "jj", configuredPath: manager.config.jjPath)
+            let description = try await runCommand(
+                jjPath, args: ["log", "-r", "@", "--no-graph", "-T", "description"], in: workspace.path
+            )
+            return (title, description)
+        } else {
+            let gitPath = try pathResolver.resolve(binary: "git", configuredPath: manager.config.gitPath)
+            let title = try await runCommand(
+                gitPath, args: ["log", "--format=%s", "-1"], in: workspace.path
+            )
+            let body = try await runCommand(
+                gitPath, args: ["log", "--format=%b", "-1"], in: workspace.path
+            )
+            return (title, body)
+        }
+    }
+
     /// Push and create a draft PR. Returns the PR URL.
-    func openPR(workspace: TempestWorkspace, repo: SourceRepo, bookmarkName: String?) async throws -> String {
+    func openPR(workspace: TempestWorkspace, repo: SourceRepo, bookmarkName: String?, title: String, body: String) async throws -> String {
         let vcsType = manager.vcsType(for: repo)
 
         if vcsType == .jj, let bookmark = bookmarkName {
@@ -21,7 +47,7 @@ final class OpenPRCoordinator {
             try await pushGit(workspace: workspace)
         }
 
-        let prURL = try await createDraftPR(workspace: workspace, repo: repo, bookmarkName: bookmarkName)
+        let prURL = try await createDraftPR(workspace: workspace, repo: repo, bookmarkName: bookmarkName, title: title, body: body)
         return prURL
     }
 
@@ -113,7 +139,7 @@ final class OpenPRCoordinator {
 
     // MARK: - Private: Create PR
 
-    private func createDraftPR(workspace: TempestWorkspace, repo: SourceRepo, bookmarkName: String? = nil) async throws -> String {
+    private func createDraftPR(workspace: TempestWorkspace, repo: SourceRepo, bookmarkName: String? = nil, title: String, body: String) async throws -> String {
         // Resolve GitHub remote
         let gitPath = try pathResolver.resolve(binary: "git", configuredPath: manager.config.gitPath)
         let remoteURL = try await runCommand(gitPath, args: ["remote", "get-url", "origin"], in: repo.path)
@@ -136,24 +162,11 @@ final class OpenPRCoordinator {
         var args = ["pr", "create", "--draft", "--repo", ownerRepo]
 
         if let bookmark = bookmarkName {
-            // For jj repos: specify --head since jj worktrees lack .git, and use
-            // --title/--body instead of --fill because the local git repo may not have
-            // the branch ref that gh needs to compute title/body from git log.
+            // For jj repos: specify --head since jj worktrees lack .git
             args += ["--head", bookmark]
-            let title = bookmark
-                .replacingOccurrences(of: "-", with: " ")
-                .replacingOccurrences(of: "_", with: " ")
-            args += ["--title", title]
-
-            // Use the jj change description as the PR body
-            let jjPath = try pathResolver.resolve(binary: "jj", configuredPath: manager.config.jjPath)
-            let description = try await runCommand(
-                jjPath, args: ["log", "-r", "@", "--no-graph", "-T", "description"], in: workspace.path
-            )
-            args += ["--body", description]
-        } else {
-            args.append("--fill")
         }
+
+        args += ["--title", title, "--body", body]
 
         // Run gh from repo.path (which has .git) rather than the workspace path,
         // since jj worktrees don't have a .git directory.

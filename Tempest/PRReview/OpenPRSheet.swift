@@ -9,7 +9,10 @@ struct OpenPRSheet: View {
     let onPRCreated: (String) -> Void
 
     @State private var bookmarkName: String = ""
+    @State private var prTitle: String = ""
+    @State private var prBody: String = ""
     @State private var isLoading = false
+    @State private var isLoadingDefaults = false
     @State private var errorMessage: String?
 
     var body: some View {
@@ -29,13 +32,36 @@ struct OpenPRSheet: View {
                     TextField("e.g. my-feature", text: $bookmarkName)
                         .textFieldStyle(.roundedBorder)
                         .font(.body.monospaced())
-                        .onSubmit { if !bookmarkName.isEmpty { openPR() } }
+                        .onSubmit { if canSubmit { openPR() } }
                         .accessibilityIdentifier("bookmark-name-field")
                 }
             } else {
-                Text("Push current branch and create a draft PR?")
+                Text("Push current branch and create a draft PR")
                     .foregroundStyle(.secondary)
                     .font(.callout)
+            }
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Title")
+                    .foregroundStyle(.secondary)
+                    .font(.callout)
+                TextField("PR title", text: $prTitle)
+                    .textFieldStyle(.roundedBorder)
+                    .accessibilityIdentifier("pr-title-field")
+            }
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Description")
+                    .foregroundStyle(.secondary)
+                    .font(.callout)
+                TextEditor(text: $prBody)
+                    .font(.body)
+                    .frame(minHeight: 80, maxHeight: 200)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 5)
+                            .stroke(Color(nsColor: .separatorColor), lineWidth: 1)
+                    )
+                    .accessibilityIdentifier("pr-body-field")
             }
 
             if let error = errorMessage {
@@ -53,7 +79,7 @@ struct OpenPRSheet: View {
 
                 Button("Open PR") { openPR() }
                     .keyboardShortcut(.defaultAction)
-                    .disabled(isLoading || (vcsType == .jj && bookmarkName.isEmpty))
+                    .disabled(!canSubmit)
             }
 
             if isLoading {
@@ -62,9 +88,33 @@ struct OpenPRSheet: View {
             }
         }
         .padding(24)
-        .frame(width: 380)
+        .frame(width: 450)
         .onAppear {
             bookmarkName = workspace.name
+            loadDefaults()
+        }
+    }
+
+    private var canSubmit: Bool {
+        !isLoading && !isLoadingDefaults && !prTitle.isEmpty && (vcsType != .jj || !bookmarkName.isEmpty)
+    }
+
+    private func loadDefaults() {
+        isLoadingDefaults = true
+        let coordinator = OpenPRCoordinator(manager: manager)
+        let bookmark = vcsType == .jj ? workspace.name : nil
+
+        Task {
+            do {
+                let defaults = try await coordinator.defaultTitleAndBody(
+                    workspace: workspace, repo: repo, bookmarkName: bookmark
+                )
+                prTitle = defaults.title
+                prBody = defaults.body
+            } catch {
+                // Non-fatal — user can still type manually
+            }
+            isLoadingDefaults = false
         }
     }
 
@@ -76,7 +126,10 @@ struct OpenPRSheet: View {
             do {
                 let coordinator = OpenPRCoordinator(manager: manager)
                 let bookmark = vcsType == .jj ? bookmarkName : nil
-                let url = try await coordinator.openPR(workspace: workspace, repo: repo, bookmarkName: bookmark)
+                let url = try await coordinator.openPR(
+                    workspace: workspace, repo: repo, bookmarkName: bookmark,
+                    title: prTitle, body: prBody
+                )
 
                 manager.prStates[workspace.path.path] = OpenPRState(
                     bookmarkName: bookmark,
