@@ -74,6 +74,18 @@ enum LineType: Sendable {
     case deletion
 }
 
+enum DiffScope: Sendable, Equatable {
+    case currentChange
+    case sinceTrunk
+
+    var label: String {
+        switch self {
+        case .currentChange: return "Current Change"
+        case .sinceTrunk: return "Since Trunk"
+        }
+    }
+}
+
 enum DiffDisplayMode: Sendable {
     case unified
     case sideBySide

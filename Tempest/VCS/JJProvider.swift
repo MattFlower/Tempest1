@@ -45,8 +45,12 @@ final class JJProvider: VCSProvider, @unchecked Sendable {
         }
     }
 
-    func diff(for workspace: TempestWorkspace, contextLines: Int = 50) async throws -> String {
-        try await runJJ(args: ["diff", "--git", "--context", "\(contextLines)"], in: workspace.path)
+    func diff(for workspace: TempestWorkspace, contextLines: Int = 50, scope: DiffScope = .currentChange) async throws -> String {
+        var args = ["diff", "--git", "--context", "\(contextLines)"]
+        if scope == .sinceTrunk {
+            args += ["--from", "trunk()"]
+        }
+        return try await runJJ(args: args, in: workspace.path)
     }
 
     func status(for workspace: TempestWorkspace) async throws -> String {

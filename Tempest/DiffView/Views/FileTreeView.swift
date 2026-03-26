@@ -3,6 +3,7 @@ import SwiftUI
 struct FileTreeView: View {
     let files: [FileDiff]
     @Binding var selectedFilePath: String?
+    @Binding var diffScope: DiffScope
     let aiContextPaths: Set<String>
 
     var body: some View {
@@ -12,6 +13,11 @@ struct FileTreeView: View {
                 Text("Changes")
                     .font(.headline)
                     .foregroundStyle(.primary)
+
+                HStack(spacing: 4) {
+                    scopeButton(label: "Current Change", scope: .currentChange)
+                    scopeButton(label: "Since Trunk", scope: .sinceTrunk)
+                }
 
                 HStack(spacing: 8) {
                     if modifiedCount > 0 {
@@ -65,6 +71,19 @@ struct FileTreeView: View {
 
     private var deletedCount: Int {
         files.filter { $0.status == .deleted }.count
+    }
+
+    private func scopeButton(label: String, scope: DiffScope) -> some View {
+        let isActive = diffScope == scope
+        return Button(label) {
+            diffScope = scope
+        }
+        .font(.system(size: 11))
+        .padding(.horizontal, 8)
+        .padding(.vertical, 3)
+        .background(isActive ? Color.accentColor : Color.white.opacity(0.05))
+        .foregroundStyle(isActive ? .white : .primary)
+        .cornerRadius(4)
     }
 }
 

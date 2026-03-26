@@ -45,8 +45,28 @@ final class GitProvider: VCSProvider, @unchecked Sendable {
         )
     }
 
-    func diff(for workspace: TempestWorkspace, contextLines: Int = 50) async throws -> String {
-        try await runGit(args: ["diff", "-U\(contextLines)"], in: workspace.path)
+    func diff(for workspace: TempestWorkspace, contextLines: Int = 50, scope: DiffScope = .currentChange) async throws -> String {
+        switch scope {
+        case .currentChange:
+            return try await runGit(args: ["diff", "-U\(contextLines)"], in: workspace.path)
+        case .sinceTrunk:
+            let mainBranch = try await detectMainBranch(in: workspace.path)
+            let mergeBase = try await runGit(
+                args: ["merge-base", "HEAD", mainBranch],
+                in: workspace.path
+            ).trimmingCharacters(in: .whitespacesAndNewlines)
+            return try await runGit(args: ["diff", mergeBase, "-U\(contextLines)"], in: workspace.path)
+        }
+    }
+
+    private func detectMainBranch(in directory: URL) async throws -> String {
+        for candidate in ["main", "master"] {
+            do {
+                try await runGit(args: ["rev-parse", "--verify", candidate], in: directory)
+                return candidate
+            } catch { continue }
+        }
+        return "main"
     }
 
     func status(for workspace: TempestWorkspace) async throws -> String {

@@ -1,15 +1,15 @@
 import Foundation
 
 protocol DiffProvider: Sendable {
-    func fetchDiff(for workspace: TempestWorkspace) async throws -> DiffSet
+    func fetchDiff(for workspace: TempestWorkspace, scope: DiffScope) async throws -> DiffSet
 }
 
 /// Fetches diffs from VCSProvider and parses unified diff format into structured models.
 struct VCSDiffProvider: DiffProvider {
     let vcsProvider: VCSProvider
 
-    func fetchDiff(for workspace: TempestWorkspace) async throws -> DiffSet {
-        let rawDiff = try await vcsProvider.diff(for: workspace, contextLines: 50)
+    func fetchDiff(for workspace: TempestWorkspace, scope: DiffScope = .currentChange) async throws -> DiffSet {
+        let rawDiff = try await vcsProvider.diff(for: workspace, contextLines: 50, scope: scope)
         let files = UnifiedDiffParser.parse(rawDiff)
         return DiffSet(files: files, timestamp: Date())
     }

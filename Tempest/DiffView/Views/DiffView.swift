@@ -16,6 +16,7 @@ struct DiffView<Renderer: DiffRendering>: View {
     @State private var errorMessage: String?
     @State private var hunkIndex: Int = 0
     @State private var displayMode: DiffDisplayMode = .sideBySide
+    @State private var diffScope: DiffScope = .currentChange
     @State private var aiPanelRatio: CGFloat = 0.3
 
     var body: some View {
@@ -33,7 +34,9 @@ struct DiffView<Renderer: DiffRendering>: View {
                 ContentUnavailableView(
                     "No Changes",
                     systemImage: "checkmark.circle",
-                    description: Text("This workspace has no uncommitted changes.")
+                    description: Text(diffScope == .currentChange
+                        ? "This workspace has no uncommitted changes."
+                        : "No changes found between trunk and the current state.")
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if let diffSet {
@@ -42,6 +45,7 @@ struct DiffView<Renderer: DiffRendering>: View {
                     FileTreeView(
                         files: diffSet.files,
                         selectedFilePath: $selectedFilePath,
+                        diffScope: $diffScope,
                         aiContextPaths: aiContextPaths
                     )
                     .frame(minWidth: 180, idealWidth: 220, maxWidth: 350)
@@ -113,6 +117,10 @@ struct DiffView<Renderer: DiffRendering>: View {
         .task {
             await loadDiff()
         }
+        .onChange(of: diffScope) { _, _ in
+            selectedFilePath = nil
+            Task { await loadDiff() }
+        }
         .onChange(of: selectedFilePath) { _, newPath in
             hunkIndex = 0
             currentChangeIndex = 0
@@ -132,7 +140,7 @@ struct DiffView<Renderer: DiffRendering>: View {
         errorMessage = nil
 
         do {
-            let result = try await diffProvider.fetchDiff(for: workspace)
+            let result = try await diffProvider.fetchDiff(for: workspace, scope: diffScope)
             diffSet = result
 
             // Auto-select first file
