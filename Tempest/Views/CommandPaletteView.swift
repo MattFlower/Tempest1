@@ -18,6 +18,7 @@ struct CommandPaletteView: View {
     @State private var keyMonitor: Any?
     @State private var allFiles: [String] = []
     @State private var isLoadingFiles = true
+    @FocusState private var isSearchFieldFocused: Bool
 
     init(commands: [PaletteCommand], onDismiss: @escaping () -> Void) {
         self.mode = .commands
@@ -72,6 +73,7 @@ struct CommandPaletteView: View {
                     .foregroundStyle(.secondary)
                 TextField(mode == .commands ? "Search commands..." : "Search files...", text: $searchText)
                     .textFieldStyle(.plain)
+                    .focused($isSearchFieldFocused)
                     .onChange(of: searchText) { _, _ in
                         selectedIndex = 0
                     }
@@ -230,11 +232,9 @@ struct CommandPaletteView: View {
             return handleKeyEvent(event) ? nil : event
         }
 
-        // Focus the search field after a brief delay to ensure the view is ready
+        // Focus the search field on the next run loop tick, after SwiftUI has set up the view
         DispatchQueue.main.async {
-            NSApp.keyWindow?.makeFirstResponder(
-                NSApp.keyWindow?.contentView?.findTextField()
-            )
+            isSearchFieldFocused = true
         }
     }
 
@@ -421,18 +421,3 @@ private extension Collection {
     }
 }
 
-// MARK: - NSView TextField Finder
-
-private extension NSView {
-    func findTextField() -> NSTextField? {
-        if let textField = self as? NSTextField {
-            return textField
-        }
-        for subview in subviews {
-            if let found = subview.findTextField() {
-                return found
-            }
-        }
-        return nil
-    }
-}

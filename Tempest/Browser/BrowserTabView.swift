@@ -5,6 +5,7 @@ struct BrowserTabView: View {
 
     @State private var urlFieldText: String = ""
     @Environment(\.bookmarkManager) private var bookmarkManager
+    @FocusState private var isURLFieldFocused: Bool
     @State private var showBookmarkEditPopover = false
     @State private var showBookmarkList = false
 
@@ -22,9 +23,23 @@ struct BrowserTabView: View {
         }
         .onAppear {
             urlFieldText = state.currentURL
+            if state.shouldFocusURLBar {
+                state.shouldFocusURLBar = false
+                DispatchQueue.main.async {
+                    isURLFieldFocused = true
+                }
+            }
         }
         .onChange(of: state.currentURL) { _, newURL in
             urlFieldText = newURL
+        }
+        .onChange(of: state.shouldFocusURLBar) { _, shouldFocus in
+            if shouldFocus {
+                state.shouldFocusURLBar = false
+                DispatchQueue.main.async {
+                    isURLFieldFocused = true
+                }
+            }
         }
     }
 
@@ -52,6 +67,7 @@ struct BrowserTabView: View {
 
             TextField("Enter URL", text: $urlFieldText)
                 .textFieldStyle(.plain)
+                .focused($isURLFieldFocused)
                 .font(.system(size: 12))
                 .padding(.horizontal, 8)
                 .padding(.vertical, 4)

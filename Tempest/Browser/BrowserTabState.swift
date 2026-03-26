@@ -8,6 +8,7 @@ class BrowserTabState {
     var canGoBack: Bool = false
     var canGoForward: Bool = false
     var isLoading: Bool = false
+    var shouldFocusURLBar: Bool = false
     let webView: WKWebView
 
     init() {

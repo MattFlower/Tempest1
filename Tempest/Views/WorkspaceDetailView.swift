@@ -552,6 +552,8 @@ struct WorkspaceDetailView: View {
         let state = BrowserTabState()
         if let url = url {
             state.loadURL(url)
+        } else {
+            state.shouldFocusURLBar = true
         }
         let tab = PaneTab(browserState: state, kind: .browser, label: "Browser")
         addTabToFocusedPane(tab)
@@ -562,6 +564,8 @@ struct WorkspaceDetailView: View {
         let state = BrowserTabState()
         if let url = url {
             state.loadURL(url)
+        } else {
+            state.shouldFocusURLBar = true
         }
         let tab = PaneTab(browserState: state, kind: .browser, label: "Browser")
         rootNode = rootNode?.updatingPane(id: paneID) { pane in
@@ -582,6 +586,7 @@ struct WorkspaceDetailView: View {
         }
 
         let state = BrowserTabState()
+        state.shouldFocusURLBar = true
         let tab = PaneTab(browserState: state, kind: .browser, label: "Browser")
         let newPane = Pane(tabs: [tab], selectedTabID: tab.id)
 
