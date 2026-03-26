@@ -399,6 +399,7 @@ struct WorkspaceDetailView: View {
                 let label = shellCounter == 1 ? "Shell" : "Shell \(shellCounter)"
                 tab = PaneTab(terminalState: state, kind: .shell, label: label)
                 state.onClose = { [tabID = tab.id] _ in markTabExited(tabID) }
+                wireTerminalURLHandler(state)
             case .claude:
                 do {
                     claudeCounter += 1
@@ -407,6 +408,7 @@ struct WorkspaceDetailView: View {
                     var claudeTab = PaneTab(terminalState: state, kind: .claude, label: label)
                     claudeTab.settingsFilePath = settingsPath
                     state.onClose = { [tabID = claudeTab.id] _ in markTabExited(tabID) }
+                    wireTerminalURLHandler(state)
                     tab = claudeTab
                 } catch {
                     errorMessage = error.localizedDescription
@@ -467,6 +469,7 @@ struct WorkspaceDetailView: View {
             state.onClose = { [tabID = tab.id] _ in
                 markTabExited(tabID)
             }
+            wireTerminalURLHandler(state)
 
             addTabToFocusedPane(tab)
             updateWorkspaceStatus()
@@ -486,6 +489,7 @@ struct WorkspaceDetailView: View {
         state.onClose = { [tabID = tab.id] _ in
             markTabExited(tabID)
         }
+        wireTerminalURLHandler(state)
 
         addTabToFocusedPane(tab)
         syncPaneStateToManager()
@@ -501,6 +505,7 @@ struct WorkspaceDetailView: View {
         state.onClose = { [tabID = tab.id] _ in
             markTabExited(tabID)
         }
+        wireTerminalURLHandler(state)
 
         rootNode = rootNode?.updatingPane(id: paneID) { pane in
             pane.tabs.append(tab)
@@ -525,6 +530,7 @@ struct WorkspaceDetailView: View {
             state.onClose = { [tabID = tab.id] _ in
                 markTabExited(tabID)
             }
+            wireTerminalURLHandler(state)
 
             rootNode = rootNode?.updatingPane(id: paneID) { pane in
                 pane.tabs.append(tab)
@@ -688,6 +694,16 @@ struct WorkspaceDetailView: View {
         syncPaneStateToManager()
     }
 
+    private func wireTerminalURLHandler(_ state: TerminalViewState) {
+        state.onOpenURL = { urlString in
+            NotificationCenter.default.post(
+                name: .openURLInBrowserTab,
+                object: nil,
+                userInfo: ["url": urlString]
+            )
+        }
+    }
+
     private func markTabExited(_ tabID: UUID) {
         guard let node = rootNode else { return }
         for pane in node.allPanes {
@@ -726,6 +742,7 @@ struct WorkspaceDetailView: View {
         state.onClose = { [tabID = tab.id] _ in
             markTabExited(tabID)
         }
+        wireTerminalURLHandler(state)
 
         let newPane = Pane(tabs: [tab], selectedTabID: tab.id)
 
@@ -760,6 +777,7 @@ struct WorkspaceDetailView: View {
             state.onClose = { [tabID = tab.id] _ in
                 markTabExited(tabID)
             }
+            wireTerminalURLHandler(state)
 
             let newPane = Pane(tabs: [tab], selectedTabID: tab.id)
             if let node = rootNode {
@@ -833,6 +851,7 @@ struct WorkspaceDetailView: View {
         state.onClose = { [tabID = tab.id] _ in
             markTabExited(tabID)
         }
+        wireTerminalURLHandler(state)
 
         addTabToFocusedPane(tab)
         syncPaneStateToManager()
@@ -855,6 +874,7 @@ struct WorkspaceDetailView: View {
         state.onClose = { [tabID = tab.id] _ in
             markTabExited(tabID)
         }
+        wireTerminalURLHandler(state)
 
         let newPane = Pane(tabs: [tab], selectedTabID: tab.id)
 
@@ -1229,6 +1249,7 @@ struct WorkspaceDetailView: View {
             termState.onClose = { [tabID = tab.id] _ in
                 replaceFailedResumeTab(tabID)
             }
+            wireTerminalURLHandler(termState)
             return tab
         } catch {
             // Resume failed — create a placeholder dead tab
@@ -1255,6 +1276,7 @@ struct WorkspaceDetailView: View {
                     newTermState.onClose = { [newTabID = newTab.id] _ in
                         markTabExited(newTabID)
                     }
+                    wireTerminalURLHandler(newTermState)
                     rootNode = rootNode?.updatingPane(id: pane.id) { p in
                         if let idx = p.tabs.firstIndex(where: { $0.id == tabID }) {
                             p.tabs[idx] = newTab
@@ -1278,6 +1300,7 @@ struct WorkspaceDetailView: View {
         termState.onClose = { [tabID = tab.id] _ in
             markTabExited(tabID)
         }
+        wireTerminalURLHandler(termState)
         return tab
     }
 
@@ -1296,6 +1319,7 @@ struct WorkspaceDetailView: View {
         termState.onClose = { [tabID = tab.id] _ in
             markTabExited(tabID)
         }
+        wireTerminalURLHandler(termState)
         return tab
     }
 
