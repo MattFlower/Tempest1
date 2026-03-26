@@ -37,27 +37,37 @@ struct PaneTreeView: View {
     }
 
     var body: some View {
-        if isMaximized, let maxID = maximizedPaneID {
-            if let matchingChild = children.first(where: { $0.allPanes.contains { $0.id == maxID } }) {
-                nodeContent(for: matchingChild)
-            }
-        } else {
-            GeometryReader { geo in
-                HStack(spacing: 0) {
-                    ForEach(Array(children.enumerated()), id: \.element.id) { index, child in
-                        nodeContent(for: child)
-                            .frame(width: geo.size.width * ratios[index])
+        // Always render all children to keep terminal views alive.
+        // When maximized, hidden panes use frame(width:0) + opacity(0)
+        // instead of being removed from the hierarchy.
+        GeometryReader { geo in
+            HStack(spacing: 0) {
+                ForEach(Array(children.enumerated()), id: \.element.id) { index, child in
+                    let isTarget = isMaximizeTarget(child)
+                    let hidden = isMaximized && !isTarget
 
-                        if index < children.count - 1 {
-                            PaneDivider(
-                                onDrag: { delta in onDividerDrag(index, delta) },
-                                onDragEnd: { onDividerDragEnd() }
-                            )
-                        }
+                    nodeContent(for: child)
+                        .frame(width: hidden ? 0 : (isTarget ? geo.size.width : geo.size.width * ratios[index]))
+                        .opacity(hidden ? 0 : 1)
+                        .allowsHitTesting(!hidden)
+                        .clipped()
+
+                    if index < children.count - 1 {
+                        PaneDivider(
+                            onDrag: { delta in onDividerDrag(index, delta) },
+                            onDragEnd: { onDividerDragEnd() }
+                        )
+                        .frame(width: isMaximized ? 0 : nil)
+                        .opacity(isMaximized ? 0 : 1)
                     }
                 }
             }
         }
+    }
+
+    private func isMaximizeTarget(_ child: PaneNode) -> Bool {
+        guard isMaximized, let maxID = maximizedPaneID else { return false }
+        return child.allPanes.contains { $0.id == maxID }
     }
 
     @ViewBuilder
