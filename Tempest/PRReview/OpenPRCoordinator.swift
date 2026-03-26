@@ -87,12 +87,26 @@ final class OpenPRCoordinator {
             throw TempestError.ghNotFound
         }
 
-        var args = ["pr", "create", "--draft", "--fill", "--repo", ownerRepo]
+        var args = ["pr", "create", "--draft", "--repo", ownerRepo]
 
-        // For jj worktrees, specify the head branch explicitly since the worktree
-        // directory doesn't have a .git directory for gh to detect the current branch.
         if let bookmark = bookmarkName {
+            // For jj repos: specify --head since jj worktrees lack .git, and use
+            // --title/--body instead of --fill because the local git repo may not have
+            // the branch ref that gh needs to compute title/body from git log.
             args += ["--head", bookmark]
+            let title = bookmark
+                .replacingOccurrences(of: "-", with: " ")
+                .replacingOccurrences(of: "_", with: " ")
+            args += ["--title", title]
+
+            // Use the jj change description as the PR body
+            let jjPath = try pathResolver.resolve(binary: "jj", configuredPath: manager.config.jjPath)
+            let description = try await runCommand(
+                jjPath, args: ["log", "-r", "@", "--no-graph", "-T", "description"], in: workspace.path
+            )
+            args += ["--body", description]
+        } else {
+            args.append("--fill")
         }
 
         // Run gh from repo.path (which has .git) rather than the workspace path,
