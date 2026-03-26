@@ -21,8 +21,9 @@ final class OpenPRCoordinator {
                 .replacingOccurrences(of: "_", with: " ")
 
             let jjPath = try pathResolver.resolve(binary: "jj", configuredPath: manager.config.jjPath)
+            let revision = try await currentChangeIsEmpty(jjPath: jjPath, workspace: workspace) ? "@-" : "@"
             let description = try await runCommand(
-                jjPath, args: ["log", "-r", "@", "--no-graph", "-T", "description"], in: workspace.path
+                jjPath, args: ["log", "-r", revision, "--no-graph", "-T", "description"], in: workspace.path
             )
             return (title, description)
         } else {
@@ -113,8 +114,11 @@ final class OpenPRCoordinator {
     private func pushJJ(workspace: TempestWorkspace, bookmarkName: String) async throws {
         let jjPath = try pathResolver.resolve(binary: "jj", configuredPath: manager.config.jjPath)
 
-        // Set bookmark on current change
-        try await runCommand(jjPath, args: ["bookmark", "set", bookmarkName], in: workspace.path)
+        // If the current change is empty, target the parent instead
+        let revision = try await currentChangeIsEmpty(jjPath: jjPath, workspace: workspace) ? "@-" : "@"
+
+        // Set bookmark on the target revision
+        try await runCommand(jjPath, args: ["bookmark", "set", bookmarkName, "-r", revision], in: workspace.path)
 
         // Track remote bookmark (ignore "already tracked" errors)
         do {
@@ -172,6 +176,13 @@ final class OpenPRCoordinator {
         // since jj worktrees don't have a .git directory.
         let prURL = try await runCommand(ghPath, args: args, in: repo.path)
         return prURL
+    }
+
+    // MARK: - Private: JJ Helpers
+
+    private func currentChangeIsEmpty(jjPath: String, workspace: TempestWorkspace) async throws -> Bool {
+        let output = try await runCommand(jjPath, args: ["log", "-r", "@", "--no-graph", "-T", "empty"], in: workspace.path)
+        return output == "true"
     }
 
     // MARK: - Private: Shell
