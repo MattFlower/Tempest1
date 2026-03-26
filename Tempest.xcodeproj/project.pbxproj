@@ -51,6 +51,7 @@
 		5F2A6455AB4B132F5DA69631 /* HistoryViewerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A9DCB3D6E7AB33BD8AC9811 /* HistoryViewerView.swift */; };
 		5F9709054D76C14AF17D51AB /* ModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96A0B38CBD8507BB513F297D /* ModelTests.swift */; };
 		5FD21154AC71F924ADF3F226 /* PaneRecipeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 407C35E7A581E0CE5AB98133 /* PaneRecipeTests.swift */; };
+		6154EFD6208C15005EDF7523 /* TabDragData.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4124470BA3D1E82C5444BE4 /* TabDragData.swift */; };
 		61D9817BB6E2ACCA436FF42B /* UsageService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17B91E8FC61F4BD6318D2C52 /* UsageService.swift */; };
 		6622326D3144641EEEDBDF75 /* Session.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FDA4CAFCF9189A066C59156 /* Session.swift */; };
 		688DE45078A30865C990DE19 /* WebDiffRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = E89C2F5D9027B6070208AA45 /* WebDiffRenderer.swift */; };
@@ -270,6 +271,7 @@
 		E269E458BD4B252EE3B766F3 /* WebKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WebKit.framework; path = System/Library/Frameworks/WebKit.framework; sourceTree = SDKROOT; };
 		E34C91CB9C6D2B7EEC6C2311 /* PathResolverTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PathResolverTests.swift; sourceTree = "<group>"; };
 		E3D06F32D48F625FFDCB9908 /* VCSProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VCSProvider.swift; sourceTree = "<group>"; };
+		E4124470BA3D1E82C5444BE4 /* TabDragData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TabDragData.swift; sourceTree = "<group>"; };
 		E5D6481FA43BCE8298214370 /* BookmarkManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookmarkManager.swift; sourceTree = "<group>"; };
 		E89C2F5D9027B6070208AA45 /* WebDiffRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebDiffRenderer.swift; sourceTree = "<group>"; };
 		E9C2498611FFA4404EAAF047 /* highlight.min.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = highlight.min.js; sourceTree = "<group>"; };
@@ -655,6 +657,7 @@
 				2EA50E00A112029FC6EA8E41 /* PaneNode.swift */,
 				3FDA4CAFCF9189A066C59156 /* Session.swift */,
 				0DC2C4A1CCB4BB6CF1ACE394 /* SourceRepo.swift */,
+				E4124470BA3D1E82C5444BE4 /* TabDragData.swift */,
 				B6D459445EB5F9F9A42985CC /* TempestError.swift */,
 				A4C7CEE7410C86A78F8048AA /* TempestWorkspace.swift */,
 				306EF352FD4AE90B3D8AF334 /* UsageData.swift */,
@@ -1026,6 +1029,7 @@
 				EDACF3AC9736E934EEF6F345 /* SidebarToolbar.swift in Sources */,
 				248421421179549A798B52E1 /* SidebarView.swift in Sources */,
 				E27CE81D1E77F4B036DB9141 /* SourceRepo.swift in Sources */,
+				6154EFD6208C15005EDF7523 /* TabDragData.swift in Sources */,
 				E5C0CB4B8D19A7971D3DAC76 /* TempestApp.swift in Sources */,
 				52F56DD1F2124EBB7642CB58 /* TempestError.swift in Sources */,
 				5D5B7DD28EF1F2DBA289A2E8 /* TempestTerminalView.swift in Sources */,
