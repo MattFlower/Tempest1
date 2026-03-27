@@ -18,8 +18,39 @@ struct BrowserTabView: View {
         VStack(spacing: 0) {
             browserToolbar
             Divider()
-            BrowserWebView(browserState: state)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            ZStack {
+                BrowserWebView(browserState: state)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                if let error = state.errorMessage {
+                    VStack(spacing: 12) {
+                        Image(systemName: "exclamationmark.triangle")
+                            .font(.system(size: 36))
+                            .foregroundStyle(.secondary)
+                        Text("Page Failed to Load")
+                            .font(.headline)
+                        Text(error)
+                            .font(.system(size: 12))
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                            .frame(maxWidth: 400)
+                        if !state.currentURL.isEmpty {
+                            Text(state.currentURL)
+                                .font(.system(size: 11, design: .monospaced))
+                                .foregroundStyle(.tertiary)
+                                .lineLimit(2)
+                                .textSelection(.enabled)
+                                .frame(maxWidth: 400)
+                        }
+                        Button("Reload") { state.reload() }
+                            .buttonStyle(.borderedProminent)
+                            .controlSize(.small)
+                    }
+                    .padding(32)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(.background)
+                }
+            }
         }
         .onAppear {
             urlFieldText = state.currentURL

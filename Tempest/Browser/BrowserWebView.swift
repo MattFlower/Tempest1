@@ -63,5 +63,33 @@ struct BrowserWebView: NSViewRepresentable {
                 }
             }
         }
+
+        func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+            DispatchQueue.main.async {
+                self.browserState.errorMessage = nil
+            }
+        }
+
+        func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+            DispatchQueue.main.async {
+                self.browserState.errorMessage = error.localizedDescription
+            }
+        }
+
+        func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+            DispatchQueue.main.async {
+                self.browserState.errorMessage = error.localizedDescription
+            }
+        }
+
+        func webView(_ webView: WKWebView, decidePolicyFor navigationResponse: WKNavigationResponse) async -> WKNavigationResponsePolicy {
+            if let httpResponse = navigationResponse.response as? HTTPURLResponse,
+               httpResponse.statusCode >= 400 {
+                await MainActor.run {
+                    self.browserState.errorMessage = "HTTP \(httpResponse.statusCode) — \(HTTPURLResponse.localizedString(forStatusCode: httpResponse.statusCode))"
+                }
+            }
+            return .allow
+        }
     }
 }

@@ -42,6 +42,36 @@ struct TerminalFocusWrapper: View {
     }
 }
 
+/// Preference key to collect tab button frames for drop insertion index computation.
+private struct TabFramePreference: PreferenceKey {
+    nonisolated(unsafe) static var defaultValue: [UUID: CGRect] = [:]
+    static func reduce(value: inout [UUID: CGRect], nextValue: () -> [UUID: CGRect]) {
+        value.merge(nextValue()) { $1 }
+    }
+}
+
+/// Preference key to collect each pane's full frame (tab bar + content) for edge indicators.
+struct PaneFullFramePreference: PreferenceKey {
+    nonisolated(unsafe) static var defaultValue: [UUID: CGRect] = [:]
+    static func reduce(value: inout [UUID: CGRect], nextValue: () -> [UUID: CGRect]) {
+        value.merge(nextValue()) { $1 }
+    }
+}
+
+/// Identifies a pane edge that should show a green drop indicator.
+struct GreenEdge: Hashable {
+    let paneID: UUID
+    let isLeading: Bool
+}
+
+/// Preference key for communicating which pane edges should glow green during drag.
+struct GreenEdgePreference: PreferenceKey {
+    nonisolated(unsafe) static var defaultValue: Set<GreenEdge> = []
+    static func reduce(value: inout Set<GreenEdge>, nextValue: () -> Set<GreenEdge>) {
+        value.formUnion(nextValue())
+    }
+}
+
 struct PaneView: View {
     let pane: Pane
     let isFocused: Bool
@@ -57,6 +87,10 @@ struct PaneView: View {
     let onAddHistory: () -> Void
     let onFocus: () -> Void
     let onStartNewSession: (() -> Void)?
+    let onMoveTab: (_ tabID: UUID, _ sourcePaneID: UUID, _ insertionIndex: Int) -> Void
+
+    @State private var tabBarDropTargeted = false
+    @State private var tabFrames: [UUID: CGRect] = [:]
 
     var body: some View {
         VStack(spacing: 0) {
@@ -132,6 +166,14 @@ struct PaneView: View {
         .border(isFocused ? Color.blue.opacity(0.4) : Color.white.opacity(0.12),
                 width: isFocused ? 2 : 1)
         .cornerRadius(4)
+        .background(
+            GeometryReader { geo in
+                Color.clear.preference(
+                    key: PaneFullFramePreference.self,
+                    value: [pane.id: geo.frame(in: .named("terminalLayer"))]
+                )
+            }
+        )
         .contentShape(Rectangle())
         .onTapGesture { onFocus() }
         .accessibilityIdentifier("pane-view")
@@ -143,7 +185,18 @@ struct PaneView: View {
                 HStack(spacing: 0) {
                     ForEach(pane.tabs) { tab in
                         paneTabButton(tab: tab)
+                            .background(
+                                GeometryReader { geo in
+                                    Color.clear.preference(
+                                        key: TabFramePreference.self,
+                                        value: [tab.id: geo.frame(in: .named("tabBar"))]
+                                    )
+                                }
+                            )
                     }
+                }
+                .onPreferenceChange(TabFramePreference.self) { frames in
+                    tabFrames = frames
                 }
             }
 
@@ -176,8 +229,32 @@ struct PaneView: View {
             .help("New Tab")
             .accessibilityIdentifier("pane-add-tab")
         }
-        .background(Color.white.opacity(0.03))
+        .coordinateSpace(name: "tabBar")
+        .background(tabBarDropTargeted ? Color.blue.opacity(0.08) : Color.white.opacity(0.03))
         .overlay(alignment: .bottom) { Divider() }
+        .dropDestination(for: TabDragData.self) { items, location in
+            guard let dragData = items.first else { return false }
+            let insertionIndex = computeInsertionIndex(at: location)
+            onMoveTab(dragData.tabID, dragData.sourcePaneID, insertionIndex)
+            return true
+        } isTargeted: { targeted in
+            tabBarDropTargeted = targeted
+        }
+    }
+
+    private func computeInsertionIndex(at location: CGPoint) -> Int {
+        let sortedTabs = pane.tabs.compactMap { tab -> (index: Int, midX: CGFloat)? in
+            guard let idx = pane.tabs.firstIndex(where: { $0.id == tab.id }),
+                  let frame = tabFrames[tab.id] else { return nil }
+            return (index: idx, midX: frame.midX)
+        }.sorted { $0.midX < $1.midX }
+
+        for entry in sortedTabs {
+            if location.x < entry.midX {
+                return entry.index
+            }
+        }
+        return pane.tabs.count
     }
 
     private func paneTabButton(tab: PaneTab) -> some View {
@@ -223,6 +300,7 @@ struct PaneView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .draggable(TabDragData(tabID: tab.id, sourcePaneID: pane.id))
     }
 
     private func tabIndicatorColor(tab: PaneTab) -> Color {

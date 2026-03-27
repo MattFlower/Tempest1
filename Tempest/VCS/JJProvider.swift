@@ -18,7 +18,7 @@ final class JJProvider: VCSProvider, @unchecked Sendable {
         )
         if useExistingBranch, let branch = branch {
             try await runJJ(args: ["git", "fetch", "-b", branch], in: path)
-            try await runJJ(args: ["new", branch], in: path)
+            try await runJJ(args: ["new", "\(branch)@origin"], in: path)
         }
         return TempestWorkspace(name: name, path: path, sourceRepo: repoPath)
     }

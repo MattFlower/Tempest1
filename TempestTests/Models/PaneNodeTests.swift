@@ -689,4 +689,151 @@ final class PaneNodeTests: XCTestCase {
         XCTAssertEqual(node.derivedWorkspaceStatus, .idle,
             "Browser tabs should not affect workspace status")
     }
+
+    // MARK: - movingTab (same-pane reorder)
+
+    func testMovingTabReorderWithinPane() {
+        let tab1 = makeTab(kind: .shell, label: "Shell 1")
+        let tab2 = makeTab(kind: .shell, label: "Shell 2")
+        let tab3 = makeTab(kind: .shell, label: "Shell 3")
+        let pane = makePane(tabs: [tab1, tab2, tab3], selectedTabID: tab1.id)
+        let node = PaneNode.leaf(pane)
+
+        // Move tab1 from index 0 to index 2
+        let result = node.movingTab(tab1.id, from: pane.id, to: pane.id, atIndex: 2)
+
+        let updatedPane = result?.findPane(id: pane.id)
+        XCTAssertNotNil(updatedPane)
+        XCTAssertEqual(updatedPane?.tabs.count, 3)
+        XCTAssertEqual(updatedPane?.tabs[0].id, tab2.id)
+        XCTAssertEqual(updatedPane?.tabs[1].id, tab3.id)
+        XCTAssertEqual(updatedPane?.tabs[2].id, tab1.id)
+        XCTAssertEqual(updatedPane?.selectedTabID, tab1.id)
+    }
+
+    func testMovingTabReorderToBeginning() {
+        let tab1 = makeTab(kind: .shell, label: "Shell 1")
+        let tab2 = makeTab(kind: .shell, label: "Shell 2")
+        let tab3 = makeTab(kind: .shell, label: "Shell 3")
+        let pane = makePane(tabs: [tab1, tab2, tab3], selectedTabID: tab2.id)
+        let node = PaneNode.leaf(pane)
+
+        // Move tab3 to index 0
+        let result = node.movingTab(tab3.id, from: pane.id, to: pane.id, atIndex: 0)
+
+        let updatedPane = result?.findPane(id: pane.id)
+        XCTAssertEqual(updatedPane?.tabs[0].id, tab3.id)
+        XCTAssertEqual(updatedPane?.tabs[1].id, tab1.id)
+        XCTAssertEqual(updatedPane?.tabs[2].id, tab2.id)
+    }
+
+    // MARK: - movingTab (cross-pane)
+
+    func testMovingTabCrossPaneSourceRetainsTabs() {
+        let tab1 = makeTab(kind: .shell, label: "Shell 1")
+        let tab2 = makeTab(kind: .shell, label: "Shell 2")
+        let tab3 = makeTab(kind: .claude, label: "Claude")
+        let pane1 = makePane(tabs: [tab1, tab2], selectedTabID: tab1.id)
+        let pane2 = makePane(tabs: [tab3], selectedTabID: tab3.id)
+        let node = PaneNode.split(
+            id: UUID(),
+            children: [.leaf(pane1), .leaf(pane2)],
+            ratios: [0.5, 0.5]
+        )
+
+        // Move tab1 from pane1 to pane2 at index 0
+        let result = node.movingTab(tab1.id, from: pane1.id, to: pane2.id, atIndex: 0)
+
+        XCTAssertNotNil(result)
+        let updatedPane1 = result?.findPane(id: pane1.id)
+        XCTAssertEqual(updatedPane1?.tabs.count, 1)
+        XCTAssertEqual(updatedPane1?.tabs[0].id, tab2.id)
+
+        let updatedPane2 = result?.findPane(id: pane2.id)
+        XCTAssertEqual(updatedPane2?.tabs.count, 2)
+        XCTAssertEqual(updatedPane2?.tabs[0].id, tab1.id)
+        XCTAssertEqual(updatedPane2?.tabs[1].id, tab3.id)
+        XCTAssertEqual(updatedPane2?.selectedTabID, tab1.id)
+    }
+
+    func testMovingTabCrossPaneSourceBecomesEmpty() {
+        let tab1 = makeTab(kind: .shell, label: "Shell")
+        let tab2 = makeTab(kind: .claude, label: "Claude")
+        let pane1 = makePane(tabs: [tab1], selectedTabID: tab1.id)
+        let pane2 = makePane(tabs: [tab2], selectedTabID: tab2.id)
+        let node = PaneNode.split(
+            id: UUID(),
+            children: [.leaf(pane1), .leaf(pane2)],
+            ratios: [0.5, 0.5]
+        )
+
+        // Move the only tab from pane1 to pane2 — pane1 should be removed
+        let result = node.movingTab(tab1.id, from: pane1.id, to: pane2.id, atIndex: 1)
+
+        XCTAssertNotNil(result)
+        // pane1 should be gone, split should collapse to leaf
+        XCTAssertNil(result?.findPane(id: pane1.id))
+        if case .leaf(let remaining) = result {
+            XCTAssertEqual(remaining.id, pane2.id)
+            XCTAssertEqual(remaining.tabs.count, 2)
+            XCTAssertEqual(remaining.tabs[0].id, tab2.id)
+            XCTAssertEqual(remaining.tabs[1].id, tab1.id)
+        } else {
+            XCTFail("Expected collapse to leaf after removing empty source pane")
+        }
+    }
+
+    func testMovingTabInvalidTabIDReturnsSelf() {
+        let tab1 = makeTab(kind: .shell, label: "Shell")
+        let pane = makePane(tabs: [tab1], selectedTabID: tab1.id)
+        let node = PaneNode.leaf(pane)
+
+        let result = node.movingTab(UUID(), from: pane.id, to: pane.id, atIndex: 0)
+
+        if case .leaf(let p) = result {
+            XCTAssertEqual(p.id, pane.id)
+            XCTAssertEqual(p.tabs.count, 1)
+        } else {
+            XCTFail("Expected unchanged leaf")
+        }
+    }
+
+    func testMovingTabCrossPaneSelectsLastTabInSource() {
+        let tab1 = makeTab(kind: .shell, label: "Shell 1")
+        let tab2 = makeTab(kind: .shell, label: "Shell 2")
+        let tab3 = makeTab(kind: .claude, label: "Claude")
+        let pane1 = makePane(tabs: [tab1, tab2], selectedTabID: tab1.id)
+        let pane2 = makePane(tabs: [tab3], selectedTabID: tab3.id)
+        let node = PaneNode.split(
+            id: UUID(),
+            children: [.leaf(pane1), .leaf(pane2)],
+            ratios: [0.5, 0.5]
+        )
+
+        // Move the selected tab from pane1
+        let result = node.movingTab(tab1.id, from: pane1.id, to: pane2.id, atIndex: 0)
+
+        let updatedPane1 = result?.findPane(id: pane1.id)
+        XCTAssertEqual(updatedPane1?.selectedTabID, tab2.id,
+            "Source pane should select last remaining tab after move")
+    }
+
+    func testMovingTabClampedIndex() {
+        let tab1 = makeTab(kind: .shell, label: "Shell")
+        let tab2 = makeTab(kind: .claude, label: "Claude")
+        let pane1 = makePane(tabs: [tab1], selectedTabID: tab1.id)
+        let pane2 = makePane(tabs: [tab2], selectedTabID: tab2.id)
+        let node = PaneNode.split(
+            id: UUID(),
+            children: [.leaf(pane1), .leaf(pane2)],
+            ratios: [0.5, 0.5]
+        )
+
+        // Move with an out-of-bounds index — should clamp
+        let result = node.movingTab(tab1.id, from: pane1.id, to: pane2.id, atIndex: 99)
+
+        let updatedPane2 = result?.findPane(id: pane2.id)
+        XCTAssertEqual(updatedPane2?.tabs.count, 2)
+        XCTAssertEqual(updatedPane2?.tabs[1].id, tab1.id, "Tab should be appended when index exceeds count")
+    }
 }

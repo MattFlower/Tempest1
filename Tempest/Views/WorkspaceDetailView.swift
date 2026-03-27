@@ -1,9 +1,6 @@
 import SwiftUI
 import GhosttyTerminal
 
-enum SplitDirection {
-    case left, right
-}
 
 struct WorkspaceDetailView: View {
     let workspace: TempestWorkspace
@@ -25,6 +22,8 @@ struct WorkspaceDetailView: View {
     @State private var paletteMode: PaletteMode?
     @State private var showPRReview = false
     @State private var showOpenPR = false
+    @State private var paneFullFrames: [UUID: CGRect] = [:]
+    @State private var greenEdges: Set<GreenEdge> = []
     @Environment(\.historyStore) private var historyStore
 
     /// Only the selected workspace should respond to global keyboard shortcuts.
@@ -308,24 +307,57 @@ struct WorkspaceDetailView: View {
     @ViewBuilder
     private var terminalContent: some View {
         if let node = rootNode {
-            PaneTreeView(
-                node: node,
-                focusedPaneID: focusedPaneID,
-                isMaximized: isMaximized,
-                maximizedPaneID: maximizedPaneID,
-                workspacePath: workspace.path.path,
-                onSelectTab: { paneID, tabID in selectTab(tabID, inPane: paneID) },
-                onCloseTab: { paneID, tabID in closeTab(tabID, inPane: paneID) },
-                onAddShell: { paneID in addShellTabToPane(paneID) },
-                onAddClaude: { paneID in addClaudeTabToPane(paneID, resume: false) },
-                onResumeClaude: { paneID in addClaudeTabToPane(paneID, resume: true) },
-                onAddBrowser: { paneID in addBrowserTabToPane(paneID) },
-                onAddHistory: { paneID in addHistoryTabToPane(paneID) },
-                onFocusPane: { paneID in focusedPaneID = paneID },
-                onStartNewSession: { paneID in replaceDeadTabWithNewSession(inPane: paneID) },
-                onDividerDrag: { index, delta in handleDividerDrag(index: index, delta: delta) },
-                onDividerDragEnd: { resetDividerDrag() }
-            )
+            ZStack(alignment: .topLeading) {
+                PaneTreeView(
+                    node: node,
+                    focusedPaneID: focusedPaneID,
+                    isMaximized: isMaximized,
+                    maximizedPaneID: maximizedPaneID,
+                    workspacePath: workspace.path.path,
+                    onSelectTab: { paneID, tabID in selectTab(tabID, inPane: paneID) },
+                    onCloseTab: { paneID, tabID in closeTab(tabID, inPane: paneID) },
+                    onAddShell: { paneID in addShellTabToPane(paneID) },
+                    onAddClaude: { paneID in addClaudeTabToPane(paneID, resume: false) },
+                    onResumeClaude: { paneID in addClaudeTabToPane(paneID, resume: true) },
+                    onAddBrowser: { paneID in addBrowserTabToPane(paneID) },
+                    onAddHistory: { paneID in addHistoryTabToPane(paneID) },
+                    onFocusPane: { paneID in focusedPaneID = paneID },
+                    onStartNewSession: { paneID in replaceDeadTabWithNewSession(inPane: paneID) },
+                    onDividerDrag: { index, delta in handleDividerDrag(index: index, delta: delta) },
+                    onDividerDragEnd: { resetDividerDrag() },
+                    onMoveTab: { tabID, sourcePaneID, destPaneID, index in
+                        moveTab(tabID, fromPane: sourcePaneID, toPane: destPaneID, atIndex: index)
+                    },
+                    onMoveTabToNewPane: { tabID, sourcePaneID, targetPaneID, direction in
+                        moveTabToNewPane(tabID, fromPane: sourcePaneID, adjacentTo: targetPaneID, direction: direction)
+                    }
+                )
+                .onPreferenceChange(PaneFullFramePreference.self) { frames in
+                    paneFullFrames = frames
+                }
+                .onPreferenceChange(GreenEdgePreference.self) { edges in
+                    greenEdges = edges
+                }
+            }
+            .coordinateSpace(name: "terminalLayer")
+            // Green edge indicators rendered above everything so they're visible
+            // over terminal content
+            .overlay {
+                GeometryReader { _ in
+                    ForEach(Array(greenEdges), id: \.self) { edge in
+                        if let frame = paneFullFrames[edge.paneID] {
+                            Rectangle()
+                                .fill(Color.green)
+                                .frame(width: 3, height: frame.height)
+                                .position(
+                                    x: edge.isLeading ? frame.minX + 1.5 : frame.maxX - 1.5,
+                                    y: frame.midY
+                                )
+                        }
+                    }
+                }
+                .allowsHitTesting(false)
+            }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(GeometryReader { geo in
                 Color.clear.onAppear { containerWidth = geo.size.width }
@@ -720,6 +752,75 @@ struct WorkspaceDetailView: View {
               let pane = node.findPane(id: focusedID),
               let selectedTabID = pane.selectedTabID else { return }
         closeTab(selectedTabID, inPane: focusedID)
+    }
+
+    // MARK: - Tab Drag & Drop
+
+    private func moveTab(_ tabID: UUID, fromPane sourcePaneID: UUID, toPane destPaneID: UUID, atIndex index: Int) {
+        guard let node = rootNode else { return }
+
+        if let updated = node.movingTab(tabID, from: sourcePaneID, to: destPaneID, atIndex: index) {
+            rootNode = updated
+        } else {
+            rootNode = nil
+        }
+
+        focusedPaneID = destPaneID
+
+        if let maxID = maximizedPaneID, rootNode?.findPane(id: maxID) == nil {
+            isMaximized = false
+            maximizedPaneID = nil
+        }
+
+        updateWorkspaceStatus()
+        syncPaneStateToManager()
+    }
+
+    private func moveTabToNewPane(_ tabID: UUID, fromPane sourcePaneID: UUID, adjacentTo targetPaneID: UUID, direction: SplitDirection) {
+        guard let node = rootNode else { return }
+        guard let sourcePane = node.findPane(id: sourcePaneID),
+              let tab = sourcePane.tabs.first(where: { $0.id == tabID }) else { return }
+
+        if isMaximized {
+            isMaximized = false
+            maximizedPaneID = nil
+        }
+
+        let newPane = Pane(tabs: [tab], selectedTabID: tabID)
+
+        // Remove tab from source
+        var updated: PaneNode
+        if sourcePane.tabs.count <= 1 {
+            guard let remaining = node.removingPane(id: sourcePaneID) else {
+                // Only one pane with one tab — just keep it as a leaf
+                rootNode = .leaf(newPane)
+                focusedPaneID = newPane.id
+                syncPaneStateToManager()
+                return
+            }
+            updated = remaining
+        } else {
+            updated = node.updatingPane(id: sourcePaneID) { pane in
+                pane.tabs.removeAll { $0.id == tabID }
+                if pane.selectedTabID == tabID {
+                    pane.selectedTabID = pane.tabs.last?.id
+                }
+            }
+        }
+
+        // Insert new pane adjacent to target
+        let anchorID = updated.findPane(id: targetPaneID) != nil
+            ? targetPaneID
+            : (updated.allPanes.first?.id ?? targetPaneID)
+        switch direction {
+        case .right: updated = updated.addingPane(newPane, after: anchorID)
+        case .left: updated = updated.addingPane(newPane, before: anchorID)
+        }
+
+        rootNode = updated
+        focusedPaneID = newPane.id
+        updateWorkspaceStatus()
+        syncPaneStateToManager()
     }
 
     // MARK: - Pane Actions

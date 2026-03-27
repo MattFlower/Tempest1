@@ -1,0 +1,11 @@
+{
+  "planPath": "docs/superpowers/plans/2026-03-27-diff-view-context-menu.md",
+  "tasks": [
+    {"id": 1, "subject": "Task 1: Add line number support to SessionManager", "status": "pending"},
+    {"id": 2, "subject": "Task 2: Add splitWithEditorFarRight to WorkspaceDetailView", "status": "pending", "blockedBy": [1]},
+    {"id": 3, "subject": "Task 3: Thread onOpenInEditor callback through DiffView", "status": "pending", "blockedBy": [2]},
+    {"id": 4, "subject": "Task 4: Add context menu to FileTreeView", "status": "pending", "blockedBy": [3]},
+    {"id": 5, "subject": "Task 5: Add JS-to-Swift bridge for diff content context menu", "status": "pending", "blockedBy": [3]}
+  ],
+  "lastUpdated": "2026-03-27T00:00:00Z"
+}

@@ -1,6 +1,10 @@
 import Foundation
 import GhosttyTerminal
 
+enum SplitDirection {
+    case left, right
+}
+
 enum PaneTabKind {
     case claude
     case shell
@@ -270,6 +274,47 @@ extension PaneNode {
         case .split(let id, let children, _):
             return .split(id: id, children: children, ratios: newRatios)
         }
+    }
+
+    /// Move a tab between panes or reorder within the same pane.
+    /// Returns nil if the entire tree is consumed (shouldn't happen in practice).
+    func movingTab(_ tabID: UUID, from sourcePaneID: UUID, to destPaneID: UUID, atIndex index: Int) -> PaneNode? {
+        guard let sourcePane = findPane(id: sourcePaneID),
+              let tab = sourcePane.tabs.first(where: { $0.id == tabID }) else {
+            return self
+        }
+
+        // Same-pane reorder
+        if sourcePaneID == destPaneID {
+            return updatingPane(id: sourcePaneID) { pane in
+                guard let currentIndex = pane.tabs.firstIndex(where: { $0.id == tabID }) else { return }
+                pane.tabs.remove(at: currentIndex)
+                let insertIdx = min(index, pane.tabs.count)
+                pane.tabs.insert(tab, at: insertIdx)
+                pane.selectedTabID = tabID
+            }
+        }
+
+        // Cross-pane move: add to destination first, then remove from source
+        var result = updatingPane(id: destPaneID) { pane in
+            let insertIdx = min(index, pane.tabs.count)
+            pane.tabs.insert(tab, at: insertIdx)
+            pane.selectedTabID = tabID
+        }
+
+        if sourcePane.tabs.count <= 1 {
+            // Source pane becomes empty — remove it
+            result = result.removingPane(id: sourcePaneID) ?? result
+        } else {
+            result = result.updatingPane(id: sourcePaneID) { pane in
+                pane.tabs.removeAll { $0.id == tabID }
+                if pane.selectedTabID == tabID {
+                    pane.selectedTabID = pane.tabs.last?.id
+                }
+            }
+        }
+
+        return result
     }
 
     /// Swap two leaf panes by ID. Tree structure and ratios are preserved.

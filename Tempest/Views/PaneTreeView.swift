@@ -18,6 +18,10 @@ struct PaneTreeView: View {
     let onStartNewSession: (UUID) -> Void
     let onDividerDrag: (Int, CGFloat) -> Void
     let onDividerDragEnd: () -> Void
+    let onMoveTab: (_ tabID: UUID, _ sourcePaneID: UUID, _ destPaneID: UUID, _ insertionIndex: Int) -> Void
+    let onMoveTabToNewPane: (_ tabID: UUID, _ sourcePaneID: UUID, _ targetPaneID: UUID, _ direction: SplitDirection) -> Void
+
+    @State private var targetedZone: Int?
 
     /// Normalize leaf/split into a uniform children array so the view
     /// hierarchy is always GeometryReader → HStack → ForEach, preventing
@@ -37,9 +41,6 @@ struct PaneTreeView: View {
     }
 
     var body: some View {
-        // Always render all children to keep terminal views alive.
-        // When maximized, hidden panes use frame(width:0) + opacity(0)
-        // instead of being removed from the hierarchy.
         GeometryReader { geo in
             HStack(spacing: 0) {
                 ForEach(Array(children.enumerated()), id: \.element.id) { index, child in
@@ -51,18 +52,101 @@ struct PaneTreeView: View {
                         .opacity(hidden ? 0 : 1)
                         .allowsHitTesting(!hidden)
                         .clipped()
+                        // Outer edge drop zones (leftmost and rightmost panes only)
+                        .overlay(alignment: .leading) {
+                            if index == 0 && !hidden {
+                                Color.clear
+                                    .frame(width: 40)
+                                    .dropDestination(for: TabDragData.self) { items, _ in
+                                        guard let dragData = items.first,
+                                              let paneID = firstPaneID(of: child) else { return false }
+                                        onMoveTabToNewPane(dragData.tabID, dragData.sourcePaneID, paneID, .left)
+                                        return true
+                                    } isTargeted: { targeted in
+                                        targetedZone = targeted ? -1 : nil
+                                    }
+                            }
+                        }
+                        .overlay(alignment: .trailing) {
+                            if index == children.count - 1 && !hidden {
+                                Color.clear
+                                    .frame(width: 40)
+                                    .dropDestination(for: TabDragData.self) { items, _ in
+                                        guard let dragData = items.first,
+                                              let paneID = lastPaneID(of: child) else { return false }
+                                        onMoveTabToNewPane(dragData.tabID, dragData.sourcePaneID, paneID, .right)
+                                        return true
+                                    } isTargeted: { targeted in
+                                        targetedZone = targeted ? (children.count - 1) : nil
+                                    }
+                            }
+                        }
 
                     if index < children.count - 1 {
                         PaneDivider(
                             onDrag: { delta in onDividerDrag(index, delta) },
                             onDragEnd: { onDividerDragEnd() }
                         )
+                        .overlay {
+                            Color.clear
+                                .frame(width: 40)
+                                .allowsHitTesting(false)
+                                .dropDestination(for: TabDragData.self) { items, _ in
+                                    guard let dragData = items.first,
+                                          let paneID = lastPaneID(of: child) else { return false }
+                                    onMoveTabToNewPane(dragData.tabID, dragData.sourcePaneID, paneID, .right)
+                                    return true
+                                } isTargeted: { targeted in
+                                    targetedZone = targeted ? index : nil
+                                }
+                        }
                         .frame(width: isMaximized ? 0 : nil)
                         .opacity(isMaximized ? 0 : 1)
                     }
                 }
             }
         }
+        // Report which pane edges should glow green to the parent view
+        .preference(key: GreenEdgePreference.self, value: computeGreenEdges())
+    }
+
+    // MARK: - Green Edge Computation
+
+    private func computeGreenEdges() -> Set<GreenEdge> {
+        guard let zone = targetedZone else { return [] }
+        var edges = Set<GreenEdge>()
+
+        if zone == -1 {
+            // Left outer edge
+            if let paneID = firstPaneID(of: children[0]) {
+                edges.insert(GreenEdge(paneID: paneID, isLeading: true))
+            }
+        } else if zone == children.count - 1 {
+            // Right outer edge
+            if let paneID = lastPaneID(of: children[children.count - 1]) {
+                edges.insert(GreenEdge(paneID: paneID, isLeading: false))
+            }
+        } else if zone >= 0 && zone < children.count - 1 {
+            // Divider between children[zone] and children[zone + 1]
+            if let leftPaneID = lastPaneID(of: children[zone]) {
+                edges.insert(GreenEdge(paneID: leftPaneID, isLeading: false))
+            }
+            if let rightPaneID = firstPaneID(of: children[zone + 1]) {
+                edges.insert(GreenEdge(paneID: rightPaneID, isLeading: true))
+            }
+        }
+
+        return edges
+    }
+
+    // MARK: - Helpers
+
+    private func firstPaneID(of child: PaneNode) -> UUID? {
+        child.allPanes.first?.id
+    }
+
+    private func lastPaneID(of child: PaneNode) -> UUID? {
+        child.allPanes.last?.id
     }
 
     private func isMaximizeTarget(_ child: PaneNode) -> Bool {
@@ -87,7 +171,10 @@ struct PaneTreeView: View {
                 onAddBrowser: { onAddBrowser(pane.id) },
                 onAddHistory: { onAddHistory(pane.id) },
                 onFocus: { onFocusPane(pane.id) },
-                onStartNewSession: { onStartNewSession(pane.id) }
+                onStartNewSession: { onStartNewSession(pane.id) },
+                onMoveTab: { tabID, sourcePaneID, insertionIndex in
+                    onMoveTab(tabID, sourcePaneID, pane.id, insertionIndex)
+                }
             )
         case .split:
             PaneTreeView(
@@ -106,7 +193,9 @@ struct PaneTreeView: View {
                 onFocusPane: onFocusPane,
                 onStartNewSession: onStartNewSession,
                 onDividerDrag: onDividerDrag,
-                onDividerDragEnd: onDividerDragEnd
+                onDividerDragEnd: onDividerDragEnd,
+                onMoveTab: onMoveTab,
+                onMoveTabToNewPane: onMoveTabToNewPane
             )
         }
     }

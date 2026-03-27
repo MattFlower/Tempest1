@@ -112,4 +112,18 @@ final class SessionManagerTests: XCTestCase {
         let cmd = sm.buildEditorCommand(filePath: "/Users/test/it's a file.swift")
         XCTAssertEqual(cmd, "nvim '/Users/test/it'\\''s a file.swift'")
     }
+
+    func testBuildEditorCommandWithLineNumber() {
+        let config = AppConfig()
+        let sm = SessionManager(config: config)
+        let cmd = sm.buildEditorCommand(filePath: "/Users/test/repo/main.swift", line: 42)
+        XCTAssertEqual(cmd, "nvim +42 '/Users/test/repo/main.swift'")
+    }
+
+    func testBuildEditorCommandWithNilLineNumber() {
+        let config = AppConfig()
+        let sm = SessionManager(config: config)
+        let cmd = sm.buildEditorCommand(filePath: "/Users/test/repo/main.swift", line: nil)
+        XCTAssertEqual(cmd, "nvim '/Users/test/repo/main.swift'")
+    }
 }

@@ -34,8 +34,8 @@ final class SessionManager {
 
     /// Create a TerminalViewState for editing a file in neovim.
     /// Uses makeTerminalState to wrap in a login shell with exec.
-    func createEditorSession(file: String, in workspacePath: URL) -> TerminalViewState {
-        let command = buildEditorCommand(filePath: file)
+    func createEditorSession(file: String, line: Int? = nil, in workspacePath: URL) -> TerminalViewState {
+        let command = buildEditorCommand(filePath: file, line: line)
         return makeTerminalState(command: command, workingDirectory: workspacePath.path)
     }
 
@@ -56,8 +56,11 @@ final class SessionManager {
 
     // MARK: - Internal (testable)
 
-    nonisolated func buildEditorCommand(filePath: String) -> String {
+    nonisolated func buildEditorCommand(filePath: String, line: Int? = nil) -> String {
         let escaped = filePath.replacingOccurrences(of: "'", with: "'\\''")
+        if let line {
+            return "nvim +\(line) '\(escaped)'"
+        }
         return "nvim '\(escaped)'"
     }
 

@@ -9,6 +9,7 @@ class BrowserTabState {
     var canGoForward: Bool = false
     var isLoading: Bool = false
     var shouldFocusURLBar: Bool = false
+    var errorMessage: String?
     let webView: WKWebView
 
     init() {
@@ -23,6 +24,7 @@ class BrowserTabState {
             url = "https://" + url
         }
         guard let parsed = URL(string: url) else { return }
+        currentURL = parsed.absoluteString
         webView.load(URLRequest(url: parsed))
     }
 
