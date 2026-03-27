@@ -48,7 +48,7 @@ final class JJProvider: VCSProvider, @unchecked Sendable {
     func diff(for workspace: TempestWorkspace, contextLines: Int = 50, scope: DiffScope = .currentChange) async throws -> String {
         var args = ["diff", "--git", "--context", "\(contextLines)"]
         if scope == .sinceTrunk {
-            args += ["--from", "trunk()"]
+            args += ["--from", "roots(trunk()..@)-"]
         }
         return try await runJJ(args: args, in: workspace.path)
     }
@@ -66,7 +66,7 @@ final class JJProvider: VCSProvider, @unchecked Sendable {
     }
 
     func diffStats(for workspace: TempestWorkspace) async throws -> DiffStats {
-        let output = try await runJJ(args: ["diff", "--stat", "--from", "trunk()"], in: workspace.path)
+        let output = try await runJJ(args: ["diff", "--stat", "--from", "roots(trunk()..@)-"], in: workspace.path)
         return Self.parseDiffStatSummary(output)
     }
 

@@ -1013,6 +1013,7 @@ struct WorkspaceDetailView: View {
         let lastPaneID = node.allPanes.last!.id
         rootNode = node.addingPane(newPane, after: lastPaneID)
         focusedPaneID = newPane.id
+        viewMode = .terminal
         syncPaneStateToManager()
     }
 

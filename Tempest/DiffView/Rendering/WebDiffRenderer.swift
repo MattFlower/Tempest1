@@ -18,6 +18,7 @@ struct WebDiffView: NSViewRepresentable {
 
     class Coordinator: NSObject, WKScriptMessageHandler {
         var onOpenAtLine: ((Int?) -> Void)?
+        weak var webView: WKWebView?
 
         func userContentController(_ controller: WKUserContentController,
                                    didReceive message: WKScriptMessage) {
@@ -32,10 +33,10 @@ struct WebDiffView: NSViewRepresentable {
             item.target = self
             menu.addItem(item)
 
-            if let window = NSApp.keyWindow {
+            if let webView {
                 let mouseLocation = NSEvent.mouseLocation
-                let windowPoint = window.convertPoint(fromScreen: mouseLocation)
-                menu.popUp(positioning: nil, at: windowPoint, in: window.contentView)
+                let viewPoint = webView.convert(webView.window?.convertPoint(fromScreen: mouseLocation) ?? .zero, from: nil)
+                menu.popUp(positioning: nil, at: viewPoint, in: webView)
             }
         }
 
@@ -57,6 +58,7 @@ struct WebDiffView: NSViewRepresentable {
         config.userContentController.add(context.coordinator, name: "contextMenu")
         let webView = WKWebView(frame: .zero, configuration: config)
         webView.setValue(false, forKey: "drawsBackground")
+        context.coordinator.webView = webView
         loadDiff(in: webView)
         return webView
     }
@@ -244,24 +246,44 @@ struct WebDiffView: NSViewRepresentable {
             let lineNum = null;
             const tr = e.target.closest('tr');
             if (tr) {
-                // Side-by-side mode: new-file line number is in the second
-                // .d2h-code-side-linenumber cell
-                const sideCells = tr.querySelectorAll('.d2h-code-side-linenumber');
-                if (sideCells.length >= 2) {
-                    const num = parseInt(sideCells[1].textContent.trim(), 10);
-                    if (!isNaN(num)) lineNum = num;
-                }
-                // Unified mode: line numbers are in a single cell with two values,
-                // or we look for the .d2h-code-linenumber with the new-file number
-                if (lineNum === null) {
-                    const unifiedCells = tr.querySelectorAll('.d2h-code-linenumber');
-                    for (const cell of unifiedCells) {
-                        const nums = cell.textContent.trim().split(/\\s+/);
-                        for (let i = nums.length - 1; i >= 0; i--) {
-                            const n = parseInt(nums[i], 10);
-                            if (!isNaN(n)) { lineNum = n; break; }
+                // Side-by-side mode: each side is a separate table inside its
+                // own .d2h-file-side-diff. A <tr> only has one line number cell.
+                const sideCell = tr.querySelector('.d2h-code-side-linenumber');
+                if (sideCell) {
+                    const sideContainer = tr.closest('.d2h-file-side-diff');
+                    const wrapper = sideContainer?.closest('.d2h-files-diff');
+                    if (wrapper) {
+                        const sides = wrapper.querySelectorAll('.d2h-file-side-diff');
+                        const isRightSide = sides.length >= 2 && sideContainer === sides[1];
+                        if (isRightSide) {
+                            const num = parseInt(sideCell.textContent.trim(), 10);
+                            if (!isNaN(num)) lineNum = num;
+                        } else {
+                            // On old-file side — look up corresponding row on new-file side
+                            const rightTable = sides[1]?.querySelector('tbody');
+                            const leftTable = sides[0]?.querySelector('tbody');
+                            if (leftTable && rightTable) {
+                                const idx = Array.from(leftTable.children).indexOf(tr);
+                                if (idx >= 0 && rightTable.children[idx]) {
+                                    const rightCell = rightTable.children[idx].querySelector('.d2h-code-side-linenumber');
+                                    if (rightCell) {
+                                        const num = parseInt(rightCell.textContent.trim(), 10);
+                                        if (!isNaN(num)) lineNum = num;
+                                    }
+                                }
+                            }
                         }
-                        if (lineNum !== null) break;
+                    }
+                }
+                // Unified mode: line number cell contains div.line-num2 for new-file number
+                if (lineNum === null) {
+                    const lineNumCell = tr.querySelector('.d2h-code-linenumber');
+                    if (lineNumCell) {
+                        const newNumDiv = lineNumCell.querySelector('.line-num2');
+                        if (newNumDiv) {
+                            const num = parseInt(newNumDiv.textContent.trim(), 10);
+                            if (!isNaN(num)) lineNum = num;
+                        }
                     }
                 }
             }
