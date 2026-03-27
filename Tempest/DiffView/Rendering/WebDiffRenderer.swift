@@ -4,8 +4,8 @@ import WebKit
 /// WKWebView-based diff renderer using diff2html.js.
 /// Implements the DiffRendering protocol for swappability.
 struct WebDiffRenderer: DiffRendering {
-    func makeView(fileDiff: FileDiff, rawDiff: String, displayMode: DiffDisplayMode) -> some View {
-        WebDiffView(rawDiff: rawDiff, filePath: fileDiff.path, displayMode: displayMode)
+    @MainActor func makeView(fileDiff: FileDiff, rawDiff: String, displayMode: DiffDisplayMode, onOpenAtLine: ((Int?) -> Void)? = nil) -> some View {
+        WebDiffView(rawDiff: rawDiff, filePath: fileDiff.path, displayMode: displayMode, onOpenAtLine: onOpenAtLine)
     }
 }
 
@@ -14,10 +14,47 @@ struct WebDiffView: NSViewRepresentable {
     let rawDiff: String
     let filePath: String
     let displayMode: DiffDisplayMode
+    var onOpenAtLine: ((Int?) -> Void)?
+
+    class Coordinator: NSObject, WKScriptMessageHandler {
+        var onOpenAtLine: ((Int?) -> Void)?
+
+        func userContentController(_ controller: WKUserContentController,
+                                   didReceive message: WKScriptMessage) {
+            guard message.name == "contextMenu",
+                  let body = message.body as? [String: Any] else { return }
+            let line = body["line"] as? Int
+
+            let menu = NSMenu()
+            let title = line != nil ? "Open in Neovim at Line \(line!)" : "Open in Neovim"
+            let item = NSMenuItem(title: title, action: #selector(openInEditor(_:)), keyEquivalent: "")
+            item.representedObject = line
+            item.target = self
+            menu.addItem(item)
+
+            if let window = NSApp.keyWindow {
+                let mouseLocation = NSEvent.mouseLocation
+                let windowPoint = window.convertPoint(fromScreen: mouseLocation)
+                menu.popUp(positioning: nil, at: windowPoint, in: window.contentView)
+            }
+        }
+
+        @objc func openInEditor(_ sender: NSMenuItem) {
+            let line = sender.representedObject as? Int
+            onOpenAtLine?(line)
+        }
+    }
+
+    func makeCoordinator() -> Coordinator {
+        let coordinator = Coordinator()
+        coordinator.onOpenAtLine = onOpenAtLine
+        return coordinator
+    }
 
     func makeNSView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
         config.preferences.setValue(true, forKey: "developerExtrasEnabled")
+        config.userContentController.add(context.coordinator, name: "contextMenu")
         let webView = WKWebView(frame: .zero, configuration: config)
         webView.setValue(false, forKey: "drawsBackground")
         loadDiff(in: webView)
@@ -25,6 +62,7 @@ struct WebDiffView: NSViewRepresentable {
     }
 
     func updateNSView(_ webView: WKWebView, context: Context) {
+        context.coordinator.onOpenAtLine = onOpenAtLine
         loadDiff(in: webView)
     }
 
@@ -199,6 +237,38 @@ struct WebDiffView: NSViewRepresentable {
         } else {
             container.innerHTML = '<div style="color:#888;padding:40px;text-align:center;">No changes</div>';
         }
+
+        // Right-click context menu — extract new-file line number and post to Swift
+        document.addEventListener('contextmenu', function(e) {
+            e.preventDefault();
+            let lineNum = null;
+            const tr = e.target.closest('tr');
+            if (tr) {
+                // Side-by-side mode: new-file line number is in the second
+                // .d2h-code-side-linenumber cell
+                const sideCells = tr.querySelectorAll('.d2h-code-side-linenumber');
+                if (sideCells.length >= 2) {
+                    const num = parseInt(sideCells[1].textContent.trim(), 10);
+                    if (!isNaN(num)) lineNum = num;
+                }
+                // Unified mode: line numbers are in a single cell with two values,
+                // or we look for the .d2h-code-linenumber with the new-file number
+                if (lineNum === null) {
+                    const unifiedCells = tr.querySelectorAll('.d2h-code-linenumber');
+                    for (const cell of unifiedCells) {
+                        const nums = cell.textContent.trim().split(/\\s+/);
+                        for (let i = nums.length - 1; i >= 0; i--) {
+                            const n = parseInt(nums[i], 10);
+                            if (!isNaN(n)) { lineNum = n; break; }
+                        }
+                        if (lineNum !== null) break;
+                    }
+                }
+            }
+            window.webkit.messageHandlers.contextMenu.postMessage({
+                line: lineNum
+            });
+        });
         </script>
         </body>
         </html>

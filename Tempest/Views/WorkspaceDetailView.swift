@@ -387,7 +387,10 @@ struct WorkspaceDetailView: View {
                 workspace: workspace,
                 diffProvider: diffProvider,
                 aiContextProvider: aiProvider,
-                renderer: WebDiffRenderer()
+                renderer: WebDiffRenderer(),
+                onOpenInEditor: { filePath, line in
+                    splitWithEditorFarRight(filePath: filePath, line: line)
+                }
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
@@ -984,6 +987,31 @@ struct WorkspaceDetailView: View {
         } else {
             rootNode = .leaf(newPane)
         }
+        focusedPaneID = newPane.id
+        syncPaneStateToManager()
+    }
+
+    private func splitWithEditorFarRight(filePath: String, line: Int? = nil) {
+        guard let sm = sessionManager else { return }
+        guard let node = rootNode else { return }
+
+        if isMaximized {
+            isMaximized = false
+            maximizedPaneID = nil
+        }
+
+        let fileName = (filePath as NSString).lastPathComponent
+        let state = sm.createEditorSession(file: filePath, line: line, in: workspace.path)
+        let tab = PaneTab(terminalState: state, kind: .editor, label: fileName, markdownFilePath: filePath)
+
+        state.onClose = { [tabID = tab.id] _ in
+            markTabExited(tabID)
+        }
+        wireTerminalURLHandler(state)
+
+        let newPane = Pane(tabs: [tab], selectedTabID: tab.id)
+        let lastPaneID = node.allPanes.last!.id
+        rootNode = node.addingPane(newPane, after: lastPaneID)
         focusedPaneID = newPane.id
         syncPaneStateToManager()
     }

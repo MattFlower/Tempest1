@@ -5,6 +5,7 @@ struct FileTreeView: View {
     @Binding var selectedFilePath: String?
     @Binding var diffScope: DiffScope
     let aiContextPaths: Set<String>
+    var onOpenInEditor: ((String) -> Void)?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -49,7 +50,8 @@ struct FileTreeView: View {
                         FileRowView(
                             file: file,
                             isSelected: selectedFilePath == file.path,
-                            hasAIContext: aiContextPaths.contains(file.path)
+                            hasAIContext: aiContextPaths.contains(file.path),
+                            onOpenInEditor: onOpenInEditor
                         )
                         .onTapGesture {
                             selectedFilePath = file.path
@@ -91,6 +93,7 @@ struct FileRowView: View {
     let file: FileDiff
     let isSelected: Bool
     let hasAIContext: Bool
+    var onOpenInEditor: ((String) -> Void)?
 
     var body: some View {
         HStack(spacing: 6) {
@@ -124,6 +127,11 @@ struct FileRowView: View {
         .cornerRadius(4)
         .padding(.horizontal, 4)
         .contentShape(Rectangle())
+        .contextMenu {
+            Button("Open in Neovim") {
+                onOpenInEditor?(file.path)
+            }
+        }
     }
 
     private var statusColor: Color {

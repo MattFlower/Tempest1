@@ -5,6 +5,7 @@ struct DiffView<Renderer: DiffRendering>: View {
     let diffProvider: DiffProvider
     let aiContextProvider: AIContextProvider
     let renderer: Renderer
+    var onOpenInEditor: ((String, Int?) -> Void)?
 
     @State private var diffSet: DiffSet?
     @State private var selectedFilePath: String?
@@ -46,7 +47,10 @@ struct DiffView<Renderer: DiffRendering>: View {
                         files: diffSet.files,
                         selectedFilePath: $selectedFilePath,
                         diffScope: $diffScope,
-                        aiContextPaths: aiContextPaths
+                        aiContextPaths: aiContextPaths,
+                        onOpenInEditor: { filePath in
+                            onOpenInEditor?(filePath, nil)
+                        }
                     )
                     .frame(minWidth: 180, idealWidth: 220, maxWidth: 350)
 
@@ -72,7 +76,9 @@ struct DiffView<Renderer: DiffRendering>: View {
 
                                 VStack(spacing: 0) {
                                     // Diff renderer
-                                    renderer.makeView(fileDiff: selectedFile, rawDiff: selectedFile.rawDiff, displayMode: displayMode)
+                                    renderer.makeView(fileDiff: selectedFile, rawDiff: selectedFile.rawDiff, displayMode: displayMode, onOpenAtLine: { line in
+                                        onOpenInEditor?(selectedFile.path, line)
+                                    })
                                         .frame(height: diffHeight)
 
                                     // Purple divider (draggable)

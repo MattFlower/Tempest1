@@ -4,7 +4,7 @@ import SwiftUI
 /// since SwiftUI views are value types with associated Body types.
 protocol DiffRendering: Sendable {
     associatedtype RenderedView: View
-    func makeView(fileDiff: FileDiff, rawDiff: String, displayMode: DiffDisplayMode) -> RenderedView
+    @MainActor func makeView(fileDiff: FileDiff, rawDiff: String, displayMode: DiffDisplayMode, onOpenAtLine: ((Int?) -> Void)?) -> RenderedView
 }
 
 /// Delegate for bidirectional communication between the diff renderer and the app.
