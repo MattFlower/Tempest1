@@ -1,7 +1,7 @@
 import Foundation
 import WebKit
 
-@Observable
+@MainActor @Observable
 class BrowserTabState {
     var currentURL: String = ""
     var title: String = "New Tab"
@@ -10,6 +10,9 @@ class BrowserTabState {
     var isLoading: Bool = false
     var shouldFocusURLBar: Bool = false
     var errorMessage: String?
+    var isFindBarVisible: Bool = false
+    var findText: String = ""
+    var findHasMatch: Bool = true
     let webView: WKWebView
 
     init() {
@@ -31,4 +34,32 @@ class BrowserTabState {
     func goBack() { webView.goBack() }
     func goForward() { webView.goForward() }
     func reload() { webView.reload() }
+
+    func findInPage(_ text: String, backwards: Bool = false) {
+        guard !text.isEmpty else {
+            findHasMatch = true
+            return
+        }
+        let config = WKFindConfiguration()
+        config.caseSensitive = false
+        config.wraps = true
+        config.backwards = backwards
+        let webView = self.webView
+        Task {
+            let result = try await webView.find(text, configuration: config)
+            await MainActor.run {
+                self.findHasMatch = result.matchFound
+            }
+        }
+    }
+
+    func findNext() { findInPage(findText) }
+    func findPrevious() { findInPage(findText, backwards: true) }
+
+    func dismissFind() {
+        isFindBarVisible = false
+        findText = ""
+        findHasMatch = true
+        webView.evaluateJavaScript("window.getSelection().removeAllRanges()")
+    }
 }

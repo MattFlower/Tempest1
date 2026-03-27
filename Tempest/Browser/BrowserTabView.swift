@@ -8,6 +8,7 @@ struct BrowserTabView: View {
     @FocusState private var isURLFieldFocused: Bool
     @State private var showBookmarkEditPopover = false
     @State private var showBookmarkList = false
+    @FocusState private var isFindFieldFocused: Bool
 
     private var isCurrentPageBookmarked: Bool {
         guard !state.currentURL.isEmpty else { return false }
@@ -18,9 +19,14 @@ struct BrowserTabView: View {
         VStack(spacing: 0) {
             browserToolbar
             Divider()
-            ZStack {
+            ZStack(alignment: .top) {
                 BrowserWebView(browserState: state)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                if state.isFindBarVisible {
+                    findBar
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                }
 
                 if let error = state.errorMessage {
                     VStack(spacing: 12) {
@@ -70,6 +76,14 @@ struct BrowserTabView: View {
                 DispatchQueue.main.async {
                     isURLFieldFocused = true
                 }
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .findInPageRequested)) { _ in
+            withAnimation(.easeInOut(duration: 0.15)) {
+                state.isFindBarVisible = true
+            }
+            DispatchQueue.main.async {
+                isFindFieldFocused = true
             }
         }
     }
@@ -147,6 +161,72 @@ struct BrowserTabView: View {
         .padding(.horizontal, 8)
         .padding(.vertical, 6)
         .background(Color.white.opacity(0.03))
+    }
+
+    private var findBar: some View {
+        HStack(spacing: 6) {
+            TextField("Find in page", text: Binding(
+                get: { state.findText },
+                set: { newValue in
+                    state.findText = newValue
+                    if !newValue.isEmpty {
+                        state.findInPage(newValue)
+                    } else {
+                        state.findHasMatch = true
+                    }
+                }
+            ))
+            .textFieldStyle(.plain)
+            .focused($isFindFieldFocused)
+            .font(.system(size: 12))
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .background(
+                !state.findHasMatch && !state.findText.isEmpty
+                    ? Color.red.opacity(0.15)
+                    : Color.white.opacity(0.06)
+            )
+            .cornerRadius(6)
+            .onSubmit {
+                state.findNext()
+            }
+            .onExitCommand {
+                withAnimation(.easeInOut(duration: 0.15)) {
+                    state.dismissFind()
+                }
+            }
+
+            Button(action: { state.findPrevious() }) {
+                Image(systemName: "chevron.up")
+                    .font(.system(size: 11, weight: .medium))
+            }
+            .buttonStyle(.plain)
+            .disabled(state.findText.isEmpty)
+
+            Button(action: { state.findNext() }) {
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 11, weight: .medium))
+            }
+            .buttonStyle(.plain)
+            .disabled(state.findText.isEmpty)
+
+            Button(action: {
+                withAnimation(.easeInOut(duration: 0.15)) {
+                    state.dismissFind()
+                }
+            }) {
+                Image(systemName: "xmark")
+                    .font(.system(size: 11, weight: .medium))
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 6)
+        .background(.ultraThinMaterial)
+        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .shadow(color: .black.opacity(0.2), radius: 4, y: 2)
+        .padding(.horizontal, 8)
+        .padding(.top, 8)
     }
 
     private func navigateToURL() {

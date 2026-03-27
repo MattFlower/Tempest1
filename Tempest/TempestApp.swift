@@ -29,6 +29,7 @@ extension Notification.Name {
     static let commandPaletteRequested = Notification.Name("commandPaletteRequested")
     static let openRepositoryRequested = Notification.Name("openRepositoryRequested")
     static let toggleSidebarRequested = Notification.Name("toggleSidebarRequested")
+    static let findInPageRequested = Notification.Name("findInPageRequested")
 }
 
 /// Quit the app when the last window closes.
@@ -195,6 +196,11 @@ struct TempestApp: App {
             }
 
             CommandGroup(after: .textEditing) {
+                Button("Find in Page") {
+                    NotificationCenter.default.post(name: .findInPageRequested, object: nil)
+                }
+                .keyboardShortcut("f")
+
                 Button("Command Palette") {
                     NotificationCenter.default.post(name: .commandPaletteRequested, object: nil)
                 }
