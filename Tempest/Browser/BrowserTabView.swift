@@ -29,6 +29,7 @@ struct BrowserTabView: View {
                 }
 
                 if let error = state.errorMessage {
+                    let displayURL = state.failedURL ?? state.currentURL
                     VStack(spacing: 12) {
                         Image(systemName: "exclamationmark.triangle")
                             .font(.system(size: 36))
@@ -40,8 +41,8 @@ struct BrowserTabView: View {
                             .foregroundStyle(.secondary)
                             .multilineTextAlignment(.center)
                             .frame(maxWidth: 400)
-                        if !state.currentURL.isEmpty {
-                            Text(state.currentURL)
+                        if !displayURL.isEmpty {
+                            Text(displayURL)
                                 .font(.system(size: 11, design: .monospaced))
                                 .foregroundStyle(.tertiary)
                                 .lineLimit(2)

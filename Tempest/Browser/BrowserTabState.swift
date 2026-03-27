@@ -10,6 +10,10 @@ class BrowserTabState {
     var isLoading: Bool = false
     var shouldFocusURLBar: Bool = false
     var errorMessage: String?
+    /// The URL the user attempted to load (kept across provisional failures so the
+    /// error page and URL bar can show what was actually typed).
+    var failedURL: String?
+    var pendingURL: String?
     var isFindBarVisible: Bool = false
     var findText: String = ""
     var findHasMatch: Bool = true
@@ -27,13 +31,22 @@ class BrowserTabState {
             url = "https://" + url
         }
         guard let parsed = URL(string: url) else { return }
-        currentURL = parsed.absoluteString
+        let urlStr = parsed.absoluteString
+        currentURL = urlStr
+        pendingURL = urlStr
+        failedURL = nil
         webView.load(URLRequest(url: parsed))
     }
 
     func goBack() { webView.goBack() }
     func goForward() { webView.goForward() }
-    func reload() { webView.reload() }
+    func reload() {
+        if let url = failedURL {
+            loadURL(url)
+        } else {
+            webView.reload()
+        }
+    }
 
     func findInPage(_ text: String, backwards: Bool = false) {
         guard !text.isEmpty else {

@@ -41,7 +41,8 @@ struct BrowserWebView: NSViewRepresentable {
 
             urlObservation = webView.observe(\.url) { [weak self] webView, _ in
                 DispatchQueue.main.async {
-                    self?.browserState.currentURL = webView.url?.absoluteString ?? ""
+                    guard let self, self.browserState.failedURL == nil else { return }
+                    self.browserState.currentURL = webView.url?.absoluteString ?? ""
                 }
             }
 
@@ -67,18 +68,36 @@ struct BrowserWebView: NSViewRepresentable {
         func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
             DispatchQueue.main.async {
                 self.browserState.errorMessage = nil
+                self.browserState.failedURL = nil
+            }
+        }
+
+        func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+            DispatchQueue.main.async {
+                self.browserState.pendingURL = nil
             }
         }
 
         func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
             DispatchQueue.main.async {
+                self.browserState.failedURL = self.browserState.pendingURL
                 self.browserState.errorMessage = error.localizedDescription
+                // Restore the URL bar to show what the user typed
+                if let attempted = self.browserState.pendingURL {
+                    self.browserState.currentURL = attempted
+                }
+                self.browserState.pendingURL = nil
             }
         }
 
         func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
             DispatchQueue.main.async {
+                self.browserState.failedURL = self.browserState.pendingURL
                 self.browserState.errorMessage = error.localizedDescription
+                if let attempted = self.browserState.pendingURL {
+                    self.browserState.currentURL = attempted
+                }
+                self.browserState.pendingURL = nil
             }
         }
 
