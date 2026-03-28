@@ -59,4 +59,15 @@ final class FileFinderTests: XCTestCase {
         let filtered = FileFinder.filter(files: files, query: "")
         XCTAssertEqual(filtered.count, 2)
     }
+
+    func testFilterIgnoresWorkspacePathPrefix() {
+        let files = [
+            "/workspaces/pr-feedback/README.md",
+            "/workspaces/pr-feedback/main.swift",
+            "/workspaces/pr-feedback/docs/pr-feedback-loop.md",
+        ]
+        let filtered = FileFinder.filter(files: files, query: "pr-feedback", workspacePath: "/workspaces/pr-feedback")
+        XCTAssertEqual(filtered.count, 1)
+        XCTAssertTrue(filtered[0].hasSuffix("pr-feedback-loop.md"))
+    }
 }

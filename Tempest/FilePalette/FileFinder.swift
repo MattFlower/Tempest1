@@ -80,11 +80,14 @@ final class FileFinder: Sendable {
         return results
     }
 
-    static func filter(files: [String], query: String) -> [String] {
+    static func filter(files: [String], query: String, workspacePath: String = "") -> [String] {
         guard !query.isEmpty else { return files }
         let lowered = query.lowercased()
         return files.filter { path in
-            path.lowercased().contains(lowered)
+            let relative = !workspacePath.isEmpty && path.hasPrefix(workspacePath)
+                ? String(path.dropFirst(workspacePath.count + 1))
+                : path
+            return relative.lowercased().contains(lowered)
         }
     }
 }

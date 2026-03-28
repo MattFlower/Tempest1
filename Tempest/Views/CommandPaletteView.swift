@@ -53,7 +53,7 @@ struct CommandPaletteView: View {
     }
 
     private var filteredFiles: [String] {
-        FileFinder.filter(files: allFiles, query: searchText)
+        FileFinder.filter(files: allFiles, query: searchText, workspacePath: workspacePath?.path ?? "")
     }
 
     private var itemCount: Int {
