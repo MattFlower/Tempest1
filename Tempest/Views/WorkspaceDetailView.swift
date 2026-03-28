@@ -22,6 +22,7 @@ struct WorkspaceDetailView: View {
     @State private var paletteMode: PaletteMode?
     @State private var showPRReview = false
     @State private var showOpenPR = false
+    @State private var showLinkPR = false
     @State private var paneFullFrames: [UUID: CGRect] = [:]
     @State private var greenEdges: Set<GreenEdge> = []
     @Environment(\.historyStore) private var historyStore
@@ -59,10 +60,16 @@ struct WorkspaceDetailView: View {
                     .allowsHitTesting(viewMode == .terminal)
 
                 if viewMode == .dashboard {
-                    ContentUnavailableView(
-                        "Dashboard",
-                        systemImage: "square.grid.2x2",
-                        description: Text("Dashboard view coming soon.")
+                    DashboardView(
+                        workspace: workspace,
+                        draftManager: manager.draftManager,
+                        monitor: manager.prMonitors[workspace.name],
+                        onCheckNow: { Task { await manager.pollNow(workspace: workspace.name) } },
+                        onViewDiff: { _ in
+                            viewMode = .diffView
+                        },
+                        onDismissAbandon: { draft in Task { await manager.dismissDraft(draft, abandon: true) } },
+                        onApprove: { draft in Task { await manager.approveDraft(draft) } }
                     )
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
@@ -261,6 +268,7 @@ struct WorkspaceDetailView: View {
             onOpenPR: { handleOpenPR() },
             hasOpenPR: manager.prStates[workspace.path.path] != nil,
             onViewPR: { handleViewPR() },
+            onLinkPR: { showLinkPR = true },
             onPRReview: { showPRReview = true },
             onArchive: { showArchiveConfirmation = true }
         )
@@ -297,6 +305,16 @@ struct WorkspaceDetailView: View {
                             userInfo: ["url": url]
                         )
                     }
+                )
+            }
+        }
+        .sheet(isPresented: $showLinkPR) {
+            if let repo = manager.repos.first(where: { $0.path == workspace.sourceRepo }) {
+                LinkPRSheet(
+                    manager: manager,
+                    workspace: workspace,
+                    repo: repo,
+                    onDismiss: { showLinkPR = false }
                 )
             }
         }
@@ -1592,6 +1610,7 @@ struct WorkspaceToolbar: View {
     let onOpenPR: () -> Void
     let hasOpenPR: Bool
     let onViewPR: () -> Void
+    let onLinkPR: () -> Void
     let onPRReview: () -> Void
     let onArchive: () -> Void
 
@@ -1634,6 +1653,7 @@ struct WorkspaceToolbar: View {
 
             Menu {
                 Button(hasOpenPR ? "Update PR" : "Open PR") { onOpenPR() }
+                Button("Link PR") { onLinkPR() }
                 Button("View PR in Browser") { onViewPR() }
                 Button("PR Review") { onPRReview() }
             } label: {

@@ -71,3 +71,6 @@ build/
 
 # CEF framework (too large for version control)
 Frameworks/
+
+# Node modules should never be added
+TempestChannel/node_modules

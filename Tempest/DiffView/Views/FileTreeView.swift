@@ -6,6 +6,7 @@ struct FileTreeView: View {
     @Binding var diffScope: DiffScope
     let aiContextPaths: Set<String>
     var onOpenInEditor: ((String) -> Void)?
+    var draftScopes: [(label: String, scope: DiffScope)] = []
 
     var body: some View {
         VStack(spacing: 0) {
@@ -18,6 +19,9 @@ struct FileTreeView: View {
                 HStack(spacing: 4) {
                     scopeButton(label: "Current Change", scope: .currentChange)
                     scopeButton(label: "Since Trunk", scope: .sinceTrunk)
+                    ForEach(draftScopes.indices, id: \.self) { i in
+                        scopeButton(label: draftScopes[i].label, scope: draftScopes[i].scope)
+                    }
                 }
 
                 HStack(spacing: 8) {

@@ -25,6 +25,16 @@ targets:
       - script: |
           cp "${BUILT_PRODUCTS_DIR}/tempest-hook" "${BUILT_PRODUCTS_DIR}/Tempest.app/Contents/MacOS/tempest-hook"
         name: "Bundle tempest-hook"
+      - script: |
+          CHANNEL_SRC="${SRCROOT}/TempestChannel"
+          CHANNEL_DST="${BUILT_PRODUCTS_DIR}/Tempest.app/Contents/Resources/TempestChannel"
+          mkdir -p "${CHANNEL_DST}"
+          cp "${CHANNEL_SRC}/channel.ts" "${CHANNEL_DST}/"
+          cp "${CHANNEL_SRC}/package.json" "${CHANNEL_DST}/"
+          if [ -d "${CHANNEL_SRC}/node_modules" ]; then
+            cp -R "${CHANNEL_SRC}/node_modules" "${CHANNEL_DST}/"
+          fi
+        name: "Bundle TempestChannel"
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.tempest.Tempest

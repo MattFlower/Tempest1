@@ -127,6 +127,20 @@ final class SessionManager {
         HookSettingsBuilder.cleanupSettingsFile(at: path)
     }
 
+    /// Create a new session with hooks AND channel MCP server for PR monitoring.
+    func createNewChannelSession(workspaceName: String, in workspacePath: URL) throws -> (TerminalViewState, String) {
+        let claudePath = try pathResolver.resolve(binary: "claude", configuredPath: config.claudePath)
+        let settingsPath = ChannelSettingsBuilder.writeSettingsFile(
+            hookBinaryPath: HookSettingsBuilder.hookBinaryPath,
+            socketPath: HookSettingsBuilder.socketPath,
+            channelSocketPath: ChannelSettingsBuilder.channelSocketPath,
+            workspaceName: workspaceName
+        )
+        var command = buildCommandString(claudePath: claudePath, resume: false, settingsPath: settingsPath)
+        command += " --dangerously-load-development-channels server:tempest-pr"
+        return (makeTerminalState(command: command, workingDirectory: workspacePath.path), settingsPath)
+    }
+
     // MARK: - Private
 
     private func makeTerminalState(command: String, workingDirectory: String) -> TerminalViewState {

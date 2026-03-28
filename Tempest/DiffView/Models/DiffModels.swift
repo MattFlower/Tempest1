@@ -77,11 +77,15 @@ enum LineType: Sendable {
 enum DiffScope: Sendable, Equatable {
     case currentChange
     case sinceTrunk
+    case singleCommit(ref: String)
 
     var label: String {
         switch self {
         case .currentChange: return "Current Change"
         case .sinceTrunk: return "Since Trunk"
+        case .singleCommit(let ref):
+            let truncated = ref.count > 5 ? String(ref.prefix(5)) + "…" : ref
+            return "Commit: \(truncated)"
         }
     }
 }

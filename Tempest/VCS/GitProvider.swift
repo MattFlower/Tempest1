@@ -56,6 +56,8 @@ final class GitProvider: VCSProvider, @unchecked Sendable {
                 in: workspace.path
             ).trimmingCharacters(in: .whitespacesAndNewlines)
             return try await runGit(args: ["diff", mergeBase, "-U\(contextLines)"], in: workspace.path)
+        case .singleCommit(let ref):
+            return try await runGit(args: ["diff", "\(ref)^..\(ref)", "-U\(contextLines)"], in: workspace.path)
         }
     }
 

@@ -32,6 +32,14 @@ final class WorkspaceManager {
     /// Multiple workspaces from the same repo share one manager.
     private var bookmarkManagers: [URL: BookmarkManager] = [:]
 
+    // MARK: - PR Feedback
+
+    let draftManager = DraftManager()
+    var prMonitors: [String: PRMonitorState] = [:]  // keyed by workspace name
+    var prPollers: [String: PRPoller] = [:]
+    let commentQueue = PRCommentQueue()
+    private let prSocketServer = PRSocketServer()
+
     func bookmarkManager(for workspace: TempestWorkspace) -> BookmarkManager {
         let repoURL = workspace.sourceRepo.standardizedFileURL
         if let existing = bookmarkManagers[repoURL] {
@@ -44,6 +52,14 @@ final class WorkspaceManager {
 
     init(config: AppConfig = AppConfig()) {
         self.config = config
+        commentQueue.sendEvent = { [weak self] workspace, event, data in
+            self?.prSocketServer.sendEvent(workspace: workspace, event: event, data: data)
+        }
+        prSocketServer.onDraftReceived = { [weak self] workspace, body in
+            guard let self, let monitor = self.prMonitors[workspace] else { return }
+            self.draftManager.addDraft(from: body, workspace: workspace, monitor: monitor)
+            self.commentQueue.draftReceived(workspace: workspace, nodeID: body.nodeID)
+        }
     }
 
     // MARK: - Session State Restore
@@ -268,6 +284,152 @@ final class WorkspaceManager {
         }
     }
 
+    // MARK: - PR Feedback Methods
+
+    func startPRMonitor(workspace: TempestWorkspace, repo: String, prNumber: Int, prURL: String, prOwner: String) {
+        if prMonitors.isEmpty {
+            try? prSocketServer.start()
+        }
+
+        let monitor = PRMonitorState(
+            workspaceName: workspace.name,
+            repo: repo,
+            prNumber: prNumber,
+            prURL: prURL,
+            prOwner: prOwner,
+            seenCommentIDs: [],
+            lastPoll: Date(),
+            isActive: true,
+            storedComments: [:]
+        )
+        prMonitors[workspace.name] = monitor
+
+        let poller = PRPoller()
+        poller.onNewComments = { [weak self] wsName, comments in
+            guard let self, var mon = self.prMonitors[wsName] else { return }
+            let newComments = PRPoller.filterNew(comments: comments, seen: mon.seenCommentIDs, prOwner: mon.prOwner)
+            for comment in newComments {
+                mon.seenCommentIDs.insert(comment.nodeID)
+                mon.storedComments[comment.nodeID] = comment.toStoredComment()
+            }
+            mon.lastPoll = Date()
+            self.prMonitors[wsName] = mon
+
+            // Enqueue new comments — they'll be sent one at a time
+            if !newComments.isEmpty {
+                self.commentQueue.enqueue(comments: newComments, workspace: wsName)
+            }
+        }
+        poller.startPolling(monitor: monitor)
+        prPollers[workspace.name] = poller
+    }
+
+    func stopPRMonitor(workspace: String) {
+        prPollers[workspace]?.stopPolling()
+        prPollers.removeValue(forKey: workspace)
+        prMonitors.removeValue(forKey: workspace)
+        commentQueue.clear(workspace: workspace)
+        if prMonitors.isEmpty {
+            prSocketServer.stop()
+        }
+    }
+
+    func pollNow(workspace: String) async {
+        guard let monitor = prMonitors[workspace] else { return }
+        await prPollers[workspace]?.pollNow(monitor: monitor)
+    }
+
+    func approveDraft(_ draft: PRDraft) async {
+        guard let index = draftManager.drafts.firstIndex(where: { $0.id == draft.id }) else { return }
+        draftManager.drafts[index].status = .approved
+
+        if draft.hasCodeChange {
+            guard let workspace = workspaces.first(where: { $0.name == draft.workspaceName }),
+                  let provider = providers[workspace.sourceRepo] else {
+                draftManager.drafts[index].status = .failed("Workspace not found")
+                return
+            }
+            do {
+                let pathResolver = PathResolver()
+                switch provider.vcsType {
+                case .jj:
+                    let jjPath = try pathResolver.resolve(binary: "jj", configuredPath: config.jjPath)
+                    _ = try await runExternalCommand(jjPath, args: ["git", "push"], in: workspace.path)
+                case .git:
+                    let gitPath = try pathResolver.resolve(binary: "git", configuredPath: config.gitPath)
+                    _ = try await runExternalCommand(gitPath, args: ["push"], in: workspace.path)
+                }
+            } catch {
+                draftManager.drafts[index].status = .failed("Push failed: \(error.localizedDescription)")
+                return
+            }
+        }
+
+        do {
+            let pathResolver = PathResolver()
+            let ghPath = try pathResolver.resolve(binary: "gh", configuredPath: nil)
+            _ = try await runExternalCommand(ghPath, args: [
+                "api", "repos/\(draft.repo)/pulls/\(draft.prNumber)/comments",
+                "-f", "body=\(draft.replyText)",
+                "-F", "in_reply_to=\(draft.commentMetadata.commentID)"
+            ], in: URL(fileURLWithPath: NSHomeDirectory()))
+            draftManager.drafts[index].status = .sent
+        } catch {
+            let msg = draft.hasCodeChange
+                ? "Reply failed but code was pushed: \(error.localizedDescription)"
+                : "Reply failed: \(error.localizedDescription)"
+            draftManager.drafts[index].status = .failed(msg)
+        }
+    }
+
+    func dismissDraft(_ draft: PRDraft, abandon: Bool = true) async {
+        draftManager.dismiss(draftID: draft.id)
+
+        guard abandon, draft.hasCodeChange, let ref = draft.commitRef else { return }
+
+        guard let workspace = workspaces.first(where: { $0.name == draft.workspaceName }),
+              let provider = providers[workspace.sourceRepo] else { return }
+
+        let pathResolver = PathResolver()
+        switch provider.vcsType {
+        case .jj:
+            guard let jjPath = try? pathResolver.resolve(binary: "jj", configuredPath: config.jjPath) else { return }
+            try? await runExternalCommand(jjPath, args: ["abandon", ref], in: workspace.path)
+        case .git:
+            guard let gitPath = try? pathResolver.resolve(binary: "git", configuredPath: config.gitPath) else { return }
+            let head = (try? await runExternalCommand(gitPath, args: ["rev-parse", "HEAD"], in: workspace.path))?
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            if head == ref {
+                try? await runExternalCommand(gitPath, args: ["reset", "--hard", "\(ref)~1"], in: workspace.path)
+            } else {
+                NotificationCenter.default.post(
+                    name: .prFeedbackManualAbandonNeeded,
+                    object: nil,
+                    userInfo: ["commitRef": ref, "workspaceName": draft.workspaceName]
+                )
+            }
+        }
+    }
+
+    @discardableResult
+    private func runExternalCommand(_ binary: String, args: [String], in directory: URL) async throws -> String {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: binary)
+        process.arguments = args
+        process.currentDirectoryURL = directory
+        let stdoutPipe = Pipe()
+        let stderrPipe = Pipe()
+        process.standardOutput = stdoutPipe
+        process.standardError = stderrPipe
+        try process.run()
+        process.waitUntilExit()
+        guard process.terminationStatus == 0 else {
+            let stderr = String(data: stderrPipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+            throw TempestError.commandFailed(command: binary, exitCode: process.terminationStatus, stderr: stderr)
+        }
+        return String(data: stdoutPipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+    }
+
     // MARK: - Persistence
 
     func loadRepos() async {
@@ -294,4 +456,8 @@ final class WorkspaceManager {
         let paths = repos.map { $0.path.path }
         try? AppConfig.saveRepoPaths(paths, to: AppConfig.reposFileURL)
     }
+}
+
+extension Notification.Name {
+    static let prFeedbackManualAbandonNeeded = Notification.Name("prFeedbackManualAbandonNeeded")
 }
