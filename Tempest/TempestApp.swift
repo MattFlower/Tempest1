@@ -120,6 +120,7 @@ struct TempestApp: App {
                         await manager.addRepoIfExists(atPath: testRepo)
                     }
                     await manager.loadRepos()
+                    manager.loadRepoSettings()
                     manager.loadSidebarCache()
                     manager.loadSessionState(from: sessionStateManager)
 

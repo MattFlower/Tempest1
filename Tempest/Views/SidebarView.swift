@@ -3,6 +3,7 @@ import SwiftUI
 struct SidebarView: View {
     @Bindable var manager: WorkspaceManager
     @State private var selectedRepoForNewWorkspace: SourceRepo?
+    @State private var selectedRepoForSettings: SourceRepo?
 
     var body: some View {
         List(selection: $manager.selectedWorkspaceID) {
@@ -44,6 +45,8 @@ struct SidebarView: View {
                         }
                         RepoHeaderRow(repo: repo) {
                             manager.repos[index].isExpanded.toggle()
+                        } onSettings: {
+                            selectedRepoForSettings = repo
                         }
                     }
                     .contextMenu {
@@ -93,6 +96,11 @@ struct SidebarView: View {
         .sheet(item: $selectedRepoForNewWorkspace) { repo in
             NewWorkspaceSheet(repo: repo, manager: manager) {
                 selectedRepoForNewWorkspace = nil
+            }
+        }
+        .sheet(item: $selectedRepoForSettings) { repo in
+            RepoSettingsSheet(repo: repo, manager: manager) {
+                selectedRepoForSettings = nil
             }
         }
         .task {

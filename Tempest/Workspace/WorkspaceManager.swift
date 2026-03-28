@@ -8,6 +8,7 @@ final class WorkspaceManager {
     var selectedWorkspaceID: UUID?
     var errorMessage: String?
     var sidebarInfo: [UUID: WorkspaceSidebarInfo] = [:]
+    var repoSettings: [String: RepoSettings] = [:]
 
     private var providers: [URL: VCSProvider] = [:]
     private var sidebarRefreshTask: Task<Void, Never>?
@@ -118,6 +119,13 @@ final class WorkspaceManager {
 
         let workspace = try await provider.createWorkspace(name: name, at: wsRoot, branch: branch, useExistingBranch: useExistingBranch)
         workspaces.append(workspace)
+
+        if let script = repoSettings[repo.path.path]?.prepareScript, !script.isEmpty {
+            let result = await runPrepareScript(script: script, in: wsRoot)
+            if result.exitCode != 0 {
+                errorMessage = "Prepare script failed (exit \(result.exitCode)):\n\(result.output)"
+            }
+        }
     }
 
     func archiveWorkspace(_ workspace: TempestWorkspace) async throws {
@@ -428,6 +436,42 @@ final class WorkspaceManager {
             throw TempestError.commandFailed(command: binary, exitCode: process.terminationStatus, stderr: stderr)
         }
         return String(data: stdoutPipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+    }
+
+    // MARK: - Repo Settings
+
+    func loadRepoSettings() {
+        repoSettings = RepoSettings.loadAll(from: RepoSettings.fileURL)
+    }
+
+    func updateRepoSettings(for repo: SourceRepo, _ settings: RepoSettings) {
+        repoSettings[repo.path.path] = settings
+        RepoSettings.saveAll(repoSettings, to: RepoSettings.fileURL)
+    }
+
+    nonisolated func runPrepareScript(script: String, in directory: URL) async -> (exitCode: Int32, output: String) {
+        await withCheckedContinuation { continuation in
+            DispatchQueue.global().async {
+                let process = Process()
+                process.executableURL = URL(fileURLWithPath: "/bin/zsh")
+                process.arguments = ["-l", "-c", script]
+                process.currentDirectoryURL = directory
+
+                let pipe = Pipe()
+                process.standardOutput = pipe
+                process.standardError = pipe
+
+                do {
+                    try process.run()
+                    process.waitUntilExit()
+                    let data = pipe.fileHandleForReading.readDataToEndOfFile()
+                    let output = String(data: data, encoding: .utf8) ?? ""
+                    continuation.resume(returning: (process.terminationStatus, output))
+                } catch {
+                    continuation.resume(returning: (1, error.localizedDescription))
+                }
+            }
+        }
     }
 
     // MARK: - Persistence
